@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.57 Gradient Map - Giant Sheet Removed]</title>
+  <title>LocaL - Proximity Social Network [V11.58 Screen-Space Nodes + Gesture Fix]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,8 +159,13 @@
     }
 
     #mapCanvas {
-      transform: translate3d(var(--pan-x), var(--pan-y), 0) scale(var(--zoom-scale, 1));
-      transform-origin: center center;
+      /* V11.58: NO transform on the map layer, ever. V11.57 kept the
+         pan/zoom transform on the new screen-size sheet, so zoomed out
+         its hit box shrank to a small centre patch and double-tap /
+         pan / pinch outside it hit nothing, and counter-scaled icons
+         inside it upscaled from Safari's capped layer bitmap (the
+         lower-resolution look). Nodes are now positioned in true
+         screen pixels by positionNodeScreenSpace(), at natural size. */
       z-index: 2; /* V11.52: above #radarOverlay (z-1), below every UI layer */
       cursor: grab;
       touch-action: none;
@@ -179,7 +184,7 @@
          --zoom-scale here too, and the layer scales gently against it -
          zooming out spreads the gradient (pulling back), zooming in
          tightens it. Screen-size layer, painted once, transform-only. */
-      transform: scale(calc(1.30 - var(--zoom-scale, 1) * 0.30));
+      transform: scale(calc(1 + max(0, 1 - var(--zoom-scale, 1)) * 0.35)); /* V11.58: clamped - V11.57 scaled below 1 at zoom>1 (startup auto-fit) and revealed unpainted edges */
       transform-origin: center center;
     }
     /* V11.52: the radar ring group lives in SCREEN space, in a fixed
@@ -398,7 +403,11 @@
     .message-item { flex: 0 0 auto; }
 
     .scale-compensator {
-      transform: scale(calc(1 / max(0.20, var(--zoom-scale, 1))));
+      /* V11.58: no counter-scale. Nodes live in screen space at natural
+         size (positionNodeScreenSpace), so icons are constant-size by
+         construction and raster at full resolution. The class stays so
+         markup and tap filters are unchanged. */
+      transform: none;
       /* V11.48: the permanent compositor hint that used to sit here is
          gone - it forced a full-size backing store for every node
          icon on the map, repainted on every zoom frame. */
@@ -694,6 +703,12 @@
       <div id="worldMaxBoundaryRing" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-sky-600/30 pointer-events-none hairline-ring z-0" style="width: 5625px; height: 5625px;">
         <div class="absolute top-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/60 backdrop-blur-md text-white text-[11px] font-semibold uppercase tracking-widest border border-white/20 shadow-xl">30-Mile World Boundary Edge</div>
       </div>
+      <!-- V11.58: centre rings live with the radar ring in the pan/zoom
+           overlay; the map layer itself no longer transforms. -->
+      <div id="radarCenter" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none origin-center z-0">
+        <div class="w-[210px] h-[210px] rounded-full absolute -translate-x-1/2 -translate-y-1/2 shadow-[0_0_20px_rgba(56,189,248,0.2)] hairline-ring pointer-events-none" style="border-style: solid; border-color: var(--radar-line-color);"></div>
+        <div class="w-[170px] h-[170px] rounded-full absolute -translate-x-1/2 -translate-y-1/2 shadow-[0_0_15px_rgba(56,189,248,0.15)] hairline-ring pointer-events-none" style="border-style: solid; border-color: var(--radar-line-color);"></div>
+      </div>
     </div>
   </div>
 
@@ -711,11 +726,6 @@
        #mapBackground). -->
   <div id="mapCanvas" class="fixed inset-0 overflow-visible scale-100 origin-center">
     
-    <div id="radarCenter" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none origin-center z-0">
-      <div class="w-[210px] h-[210px] rounded-full absolute -translate-x-1/2 -translate-y-1/2 shadow-[0_0_20px_rgba(56,189,248,0.2)] hairline-ring pointer-events-none" style="border-style: solid; border-color: var(--radar-line-color);"></div>
-      <div class="w-[170px] h-[170px] rounded-full absolute -translate-x-1/2 -translate-y-1/2 shadow-[0_0_15px_rgba(56,189,248,0.15)] hairline-ring pointer-events-none" style="border-style: solid; border-color: var(--radar-line-color);"></div>
-    </div>
-
     <div id="nodesContainer" class="absolute inset-0 z-[9000] pointer-events-none"></div>
   </div>
 
@@ -3703,8 +3713,7 @@
         }
         if (Math.abs(panX - lastPanX) > 0.05 || Math.abs(panY - lastPanY) > 0.05 || Math.abs(currentZoomScale - lastZoomOut) > 0.0005) {
           lastPanX = panX; lastPanY = panY; lastZoomOut = currentZoomScale;
-          mapCanvas.style.setProperty('--pan-x', `${panX}px`);
-          mapCanvas.style.setProperty('--pan-y', `${panY}px`);
+          positionAllNodesScreenSpace(); // V11.58: nodes are screen-space; the map layer never transforms
           if (radarPanZoom) { radarPanZoom.style.setProperty('--pan-x', `${panX}px`); radarPanZoom.style.setProperty('--pan-y', `${panY}px`); } // V11.52
           applyDragEdgeGeometry(); // V11.47: zoom changed - keep the drag band's on-screen thickness constant
           scheduleDeclutter(); // V11.25: pan/zoom changed the screen layout
@@ -3715,7 +3724,6 @@
         // a fresh subtree-wide style recalc on every frame.
         const zoomVarValue = zoomScaleVarWrite(lastZoomVarWritten, currentZoomScale, targetZoomScale);
         if (zoomVarValue !== null) {
-          mapCanvas.style.setProperty('--zoom-scale', zoomVarValue.toFixed(4));
           if (radarPanZoom) radarPanZoom.style.setProperty('--zoom-scale', zoomVarValue.toFixed(4)); // V11.52: the ring's labels/borders consume the same variable, now from the overlay
           const bgEl = document.getElementById('mapBackground'); if (bgEl) bgEl.style.setProperty('--zoom-scale', zoomVarValue.toFixed(4)); // V11.57: gradient zoom simulation
           lastZoomVarWritten = zoomVarValue;
@@ -4652,7 +4660,9 @@
       const container = document.getElementById('nodesContainer');
       const userDiv = document.createElement('div');
       userDiv.id = 'userAvatarNode';
-      userDiv.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[99999999] cursor-pointer node-item pointer-events-auto';
+      userDiv.className = 'absolute top-1/2 left-1/2 z-[99999999] cursor-pointer node-item pointer-events-auto'; // V11.58: transform from positionNodeScreenSpace
+      userDiv.dataset.offsetX = 0;
+      userDiv.dataset.offsetY = 0;
       
       const isBiz = userState.type === 'business';
       const neonStyle = getBusinessNeonStyle(userState.type, userState.category);
@@ -4678,6 +4688,7 @@
         </div>
       `;
       container.appendChild(userDiv);
+      positionNodeScreenSpace(userDiv); // V11.58
       // V11.52: the radar ring is mounted into the screen-space
       // overlay (see #radarPanZoom), NOT inside this map node - as a
       // canvas child, the canvas's overflow-hidden sliced it once
@@ -6285,6 +6296,24 @@
       try { localStorage.setItem(STORAGE_BEACON_KEY, JSON.stringify(payload)); } catch(e) {}
     }
 
+    // V11.58: true screen-space node placement. A node's world offset
+    // (pixels from centre at zoom 1) is stored on the element; its
+    // screen position is centre + pan + offset x zoom, written as a
+    // transform. The map layer never scales, so icons raster at
+    // natural size and the full screen stays gesture-live at any zoom.
+    function positionNodeScreenSpace(nodeElem) {
+      const ox = Number(nodeElem.dataset.offsetX || 0);
+      const oy = Number(nodeElem.dataset.offsetY || 0);
+      const sx = panX + ox * currentZoomScale;
+      const sy = panY + oy * currentZoomScale;
+      nodeElem.style.transform = `translate(calc(-50% + ${sx.toFixed(1)}px), calc(-50% + ${sy.toFixed(1)}px))`;
+    }
+    function positionAllNodesScreenSpace() {
+      const container = document.getElementById('nodesContainer');
+      if (!container) return;
+      container.querySelectorAll('.node-item').forEach(positionNodeScreenSpace);
+    }
+
     function updatePeerNodeOnMapObject(peer, offsetXpx, offsetYpx) { // V11.57: pixel offsets from centre
       const container = document.getElementById('nodesContainer');
       let peerKey = 'node-' + peer.peerId.replace(/[^a-zA-Z0-9]/g, '-');
@@ -6293,12 +6322,15 @@
       if (!nodeElem) {
         nodeElem = document.createElement('div');
         nodeElem.id = peerKey;
-        nodeElem.className = 'absolute z-[99999999] -translate-x-1/2 -translate-y-1/2 transition-all duration-300 node-item pointer-events-none'; // V11.25: the (large, mostly transparent) node box no longer eats taps meant for icons beneath it
+        nodeElem.className = 'absolute z-[99999999] transition-opacity duration-300 node-item pointer-events-none'; // V11.25: the (large, mostly transparent) node box no longer eats taps meant for icons beneath it; V11.58: transform is written per-frame in screen space, so it must not transition
         container.appendChild(nodeElem);
       }
 
-      nodeElem.style.left = `calc(50% + ${offsetXpx}px)`; // V11.57
-      nodeElem.style.top = `calc(50% + ${offsetYpx}px)`;
+      nodeElem.style.left = '50%'; // V11.58: screen-space transform does the placement
+      nodeElem.style.top = '50%';
+      nodeElem.dataset.offsetX = offsetXpx;
+      nodeElem.dataset.offsetY = offsetYpx;
+      positionNodeScreenSpace(nodeElem);
 
       const peerIsAdmin = isAdminPeer(peer);
       const isEnabled = peer.enabled !== false;
