@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.66 Minimalist Default + Topic Box Cleanup]</title>
+  <title>LocaL - Proximity Social Network [V11.67 Icon Size + Chat View + Private Chat Box]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -885,7 +885,7 @@
         <span class="text-xs font-bold text-slate-900 leading-tight">Loca<span class="text-sky-400">L</span> <span id="adminBadgeTag" class="hidden text-[9px] bg-amber-500 text-slate-950 px-1.5 py-0.2 rounded font-extrabold uppercase">ADMIN</span></span>
         <span id="activeUserCount" class="text-[9px] text-emerald-950 font-semibold">1 Active Users</span>
       </div>
-      <button type="button" onclick="event.stopPropagation(); openTipSheet('makers')" title="Tip the makers of LocaL" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 border border-violet-500/40 text-violet-900 text-[10px] font-bold active:scale-95 transition-all">💛 Tip LocaL</button>
+      <button type="button" onclick="event.stopPropagation(); openTipSheet('makers')" title="Tip the makers of LocaL" class="px-2 py-1 rounded-lg bg-violet-500/15 border border-violet-500/40 text-violet-900 text-[9px] font-bold active:scale-95 transition-all">💛 Tip</button>
     </div>
 
     <div class="flex items-center gap-2 pointer-events-auto">
@@ -893,8 +893,9 @@
         <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700"></i> Admin Panel
       </button>
 
-      <div class="relative">
-        <select id="layoutModeSelect" onchange="playAudioEffect('click'); setLayoutMode(this.value)" class="glass-panel px-3 py-2 rounded-2xl text-slate-900 text-xs font-semibold focus:outline-none shadow-lg cursor-pointer">
+      <div class="relative glass-panel rounded-2xl shadow-lg flex items-center pl-3 pr-1 py-1">
+        <span class="text-slate-900 text-xs font-bold whitespace-nowrap">Chat View</span>
+        <select id="layoutModeSelect" onchange="playAudioEffect('click'); setLayoutMode(this.value)" class="bg-transparent px-1.5 py-1.5 text-slate-900 text-xs font-semibold focus:outline-none cursor-pointer">
           <option value="map">Show All on Map</option>
           <option value="right">List to Right Side</option>
         </select>
@@ -1466,13 +1467,13 @@
   <div id="chatBackdrop" onclick="playAudioEffect('click'); closeChatDrawer()" class="hidden fixed inset-0 z-[9999998] bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
   <div id="chatDrawer" class="hidden fixed inset-0 z-[99999999] w-full h-[100dvh] glass-drawer-top p-5 flex flex-col transition-all pointer-events-auto" style="padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));">
     
-    <div id="chatHeaderRow" class="flex items-center justify-between pb-3.5 mb-2 border-b border-white/40 flex-shrink-0">
+    <div id="chatHeaderRow" class="flex items-center justify-between my-2 p-3 rounded-2xl bg-white/70 backdrop-blur-xl border border-white/80 shadow-md flex-shrink-0">
       <div class="flex items-center gap-3">
         <div id="chatTargetAvatar" class="w-9 h-9 rounded-full font-medium text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden">
           <div class="bubble-glare"></div>
         </div>
         <div>
-          <h4 id="chatTargetName" class="font-bold text-slate-900 text-sm tracking-tight drop-shadow-sm">Supabase Realtime Channel</h4>
+          <h4 id="chatTargetName" class="font-bold text-slate-900 text-base leading-snug">Supabase Realtime Channel</h4>
           <p id="chatTargetStatus" class="text-[10px] text-emerald-800 font-semibold uppercase tracking-wider">Independent Chat Room</p>
         </div>
       </div>
@@ -6179,7 +6180,7 @@
           container.innerHTML += `
             <div onclick="${onClickJs}" class="admin-rainbow-border-wrap cursor-pointer max-w-[240px] hover:scale-105 transition-all ${jiggleClass}">
               <div class="admin-rainbow-inner px-3 py-2.5 rounded-[15px] shadow-xl flex items-center gap-2.5">
-                <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="w-7.5 h-7.5 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(item.accountType, item.category, item.isBot).borderClass}" style="background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: 50%;">
+                <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(item.accountType, item.category, item.isBot).borderClass}" style="width:30px;height:30px;background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: 50%;">
                   ${renderNodeIconContent(item.accountType, item.category, item.isBot, item.avatarPhoto || '')}
                 </div>
                 <div class="min-w-0 flex-1">
@@ -6193,7 +6194,7 @@
           const cardOutline = item.isDm ? 'border-[2px] border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.6)]' : (item.isMainUser ? 'border-[2px] border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.6)]' : 'border border-white/40 shadow-xl'); // V11.27 (Shane): private threads take over the sky border; group chats (friends + regular) lose the coloured border - plain now. Your own bubble keeps its amber.
           container.innerHTML += `
             <div onclick="${onClickJs}" class="glass-card px-3 py-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 ${cardOutline} ${jiggleClass} cursor-pointer hover:scale-105 transition-all max-w-[240px]">
-              <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="w-7.5 h-7.5 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer" style="background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: ${getNodeIconVisual(item.accountType, item.category, item.isBot).radius || '50%'}; border: 1.5px solid ${item.isMainUser ? '#facc15' : (item.isFriend ? '#38bdf8' : '#ffffff')};">
+              <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer" style="width:30px;height:30px;background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: ${getNodeIconVisual(item.accountType, item.category, item.isBot).radius || '50%'}; border: 1.5px solid ${item.isMainUser ? '#facc15' : (item.isFriend ? '#38bdf8' : '#ffffff')};">
                 ${renderNodeIconContent(item.accountType, item.category, item.isBot, item.avatarPhoto || '')}
               </div>
               <div class="min-w-0 flex-1">
@@ -6344,7 +6345,7 @@
         container.innerHTML += `
           <div class="p-3 rounded-2xl bg-white/60 border border-white/80 shadow-sm flex items-center justify-between transition-opacity ${isWithinRadius ? 'opacity-100' : 'opacity-40'}">
             <div class="flex items-center gap-3">
-              <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(peerId)}')" class="w-7.5 h-7.5 rounded-full font-semibold text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(peer.accountType, peer.category, peer.isBot).borderClass}" style="background: ${getNodeIconVisual(peer.accountType, peer.category, peer.isBot).bg}; border-radius: 50%;">
+              <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(peerId)}')" class="rounded-full font-semibold text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(peer.accountType, peer.category, peer.isBot).borderClass}" style="width:30px;height:30px;background: ${getNodeIconVisual(peer.accountType, peer.category, peer.isBot).bg}; border-radius: 50%;">
                 ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot, peer.avatarPhoto || '')}
               </div>
               <div>
