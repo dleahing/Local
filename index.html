@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.58 Screen-Space Nodes + Gesture Fix]</title>
+  <title>LocaL - Proximity Social Network [V11.59 Bubbles Never Vanish + Icons Shrink With Zoom + New Bot Look]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,6 +123,9 @@
     .animate-peer-sonar { animation: peer-sonar-pulse 2.2s cubic-bezier(0.15, 0.85, 0.35, 1) infinite; will-change: transform, opacity; }
     .animate-float { animation: float-gentle 3.8s ease-in-out infinite; will-change: transform; }
     .animate-bubble-subtle { animation: bubble-subtle 6s ease-in-out infinite; will-change: transform; }
+    /* V11.59: the bot squircle keeps its shape - the bubble-subtle
+       morph animation would round it back into a blob. */
+    .peer-node-icon.bot-squircle { animation: none !important; border-radius: 14px !important; }
     .animate-bounce-press { animation: bubble-bounce-press 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards; will-change: transform; }
     .animate-pulse-glow { animation: pulse-glow 2.5s ease-in-out infinite; will-change: transform, opacity; }
 
@@ -305,6 +308,8 @@
     html.range-icons-off #nodesContainer .node-item.peek-reveal .peer-name-label { display: block !important; }
     html.range-icons-off #nodesContainer .node-item.peek-reveal .node-icon-tap { display: flex !important; }
     #nodesContainer .node-item.peek-reveal .peer-bubble-card { visibility: visible !important; }
+    #nodesContainer .node-item.peek-reveal .scale-compensator { transform: scale(1) !important; } /* V11.59: tap-reveal restores full icon size too */
+    #nodesContainer .node-item.peek-reveal .node-content-stack { transform: translateX(-50%) scale(1) !important; } /* V11.59: and the bubble counter-scale stands down with it */
     /* V11.55: the tap reveal restores EVERYTHING to normal inside
        its radius - a shortened bubble comes back in full: header
        and info section shown again, the cap width lifted (the
@@ -403,11 +408,16 @@
     .message-item { flex: 0 0 auto; }
 
     .scale-compensator {
-      /* V11.58: no counter-scale. Nodes live in screen space at natural
-         size (positionNodeScreenSpace), so icons are constant-size by
-         construction and raster at full resolution. The class stays so
-         markup and tap filters are unchanged. */
-      transform: none;
+      /* V11.59 (Shane): icons shrink as you zoom out, until they
+         disappear. The render loop writes --icon-scale =
+         sqrt(zoom) on #nodesContainer (see iconScaleForZoom) - a
+         gentler curve than linear zoom, which hid icons too early
+         back in V11.54. The bubble rides the same stack, so it
+         shrinks with its icon. Peer icons still hide outright at
+         the 10-mile range rule; your own avatar shrinks but never
+         hides. Screen-space placement (V11.58) keeps it sharp. */
+      transform: scale(var(--icon-scale, 1));
+      transform-origin: center center;
       /* V11.48: the permanent compositor hint that used to sit here is
          gone - it forced a full-size backing store for every node
          icon on the map, repainted on every zoom frame. */
@@ -546,6 +556,12 @@
       align-items: center;
       gap: 8px;
       margin-bottom: 16px;
+      /* V11.59: the bubble counter-scales against the icon-stack
+         shrink, so its size is governed by the width cap alone
+         (floor 46px) - shrinking as usual, never vanishing - while
+         the icon underneath shrinks with the zoom. */
+      transform: translateX(-50%) scale(calc(1 / var(--icon-scale, 1)));
+      transform-origin: bottom center;
       pointer-events: auto !important;
       width: max-content;
       max-width: 280px;
@@ -2018,7 +2034,7 @@
     function bubbleCardCapPx(radiusMeters) {
       const miles = Number(radiusMeters) / METERS_PER_MILE;
       if (!Number.isFinite(miles) || miles < 4) return Infinity;
-      if (miles >= 10) return 0;
+      if (miles >= 10) return 46; // V11.59 (Shane): floor, never the icon-only chip - bubbles shrink, they do not disappear
       return Math.round(260 - ((miles - 4) / 6) * (260 - 46));
     }
     // Inline max-width for a capped card: the radius cap when it is
@@ -2036,17 +2052,16 @@
     function bubbleZoomCapPx(zoomScale) {
       const z = Number(zoomScale);
       if (!Number.isFinite(z) || z >= 1) return Infinity;
-      if (z <= 0.07) return 0;
+      if (z <= 0.07) return 46; // V11.59 (Shane): floor, never the icon-only chip
       return Math.round(260 - 214 * (1 - z) / (1 - 0.07));
     }
     // The cap a card actually gets: the tighter of the radius cap
     // and the zoom cap. 0 (icon-only) dominates; Infinity is the
     // identity for the other side.
     function bubbleCapFor(radiusMeters, zoomScale) {
-      const byRadius = bubbleCardCapPx(radiusMeters);
-      const byZoom = bubbleZoomCapPx(zoomScale);
-      if (byRadius === 0 || byZoom === 0) return 0;
-      return Math.min(byRadius, byZoom);
+      // V11.59: caps floor at 46px, so the min is always a real,
+      // visible card width - the chip form is unreachable.
+      return Math.min(bubbleCardCapPx(radiusMeters), bubbleZoomCapPx(zoomScale));
     }
     // V11.55 (per Shane): the tap reveal restores everything to
     // normal inside its radius - including bubbles the cap had
@@ -3128,6 +3143,7 @@
       const avatarEl = document.getElementById('peerActionAvatar');
       avatarEl.className = `w-9 h-9 rounded-full font-medium text-xs flex items-center justify-center shadow-md overflow-hidden flex-shrink-0 ${visual.borderClass}`;
       avatarEl.style.background = visual.bg;
+      avatarEl.style.borderRadius = visual.radius || '50%'; // V11.59: bot squircle in the popover too
       avatarEl.innerHTML = renderNodeIconContent(peer.accountType, peer.category, peer.isBot).replace('<div class="bubble-glare"></div>', ''); // V11.32: no white glare streak inside the private chat box
       document.getElementById('peerActionPopover').classList.remove('hidden');
       cancelRemoveFriend(); // V11.40
@@ -3714,6 +3730,7 @@
         if (Math.abs(panX - lastPanX) > 0.05 || Math.abs(panY - lastPanY) > 0.05 || Math.abs(currentZoomScale - lastZoomOut) > 0.0005) {
           lastPanX = panX; lastPanY = panY; lastZoomOut = currentZoomScale;
           positionAllNodesScreenSpace(); // V11.58: nodes are screen-space; the map layer never transforms
+          const nodesElForScale = document.getElementById('nodesContainer'); if (nodesElForScale) nodesElForScale.style.setProperty('--icon-scale', iconScaleForZoom(currentZoomScale).toFixed(4)); // V11.59
           if (radarPanZoom) { radarPanZoom.style.setProperty('--pan-x', `${panX}px`); radarPanZoom.style.setProperty('--pan-y', `${panY}px`); } // V11.52
           applyDragEdgeGeometry(); // V11.47: zoom changed - keep the drag band's on-screen thickness constant
           scheduleDeclutter(); // V11.25: pan/zoom changed the screen layout
@@ -4338,16 +4355,12 @@
         // icon (the tappability problem) - never for merely
         // overlapping another bubble, and never the Administrator's
         // or the Welcome Guide's bubble (both must always show).
-        const clashIcon = items.some((other, idx) => other !== it && rectsOverlapPx(r, iconRects[idx], 2));
-        const protectedCard = it.prio === 0 || (it.peer && it.peer.peerId === WELCOME_GUIDE_PEER_ID);
-        // V11.41: at extreme zoom-out every rendered bubble card is a
-        // large blurred, shadowed, animated layer; with the whole
-        // world on screen that is the compositing load that kills the
-        // page. Cards are capped there - icons (small, cheap) all
-        // stay visible and tappable, and the important cards stay:
-        // Administrator, Welcome Guide, unread and friends.
-        if ((zoomLiteTier(currentZoomScale) === 'xlite' || zoomLiteTier(currentZoomScale) === 'deep') && !declutterKeepCardAtXLite(it.prio, protectedCard)) { it.card.style.visibility = 'hidden'; return; } // V11.46: deep caps cards like xlite
-        if (clashIcon && !protectedCard) it.card.style.visibility = 'hidden';
+        // V11.59 (Shane): bubbles never disappear on zoom-out. The
+        // declutter pass used to hide cards at extreme zoom and when
+        // a card covered someone's icon; both hides are gone - cards
+        // shrink (width cap + icon-stack scale) and stay. The icon
+        // nudge above still keeps icons apart and tappable.
+        void r; void iconRects;
       });
     }
     let declutterScheduled = false, lastDeclutterAt = 0;
@@ -4529,13 +4542,15 @@
     const UPGRADED_PERSONAL_ICON_BORDER = 'border-[2px] border-white/90';
     const UPGRADED_PERSONAL_ICON_SHADOW = 'box-shadow: 0 12px 35px rgba(14, 165, 233, 0.55), inset 0 3px 6px rgba(255, 255, 255, 0.9), inset 0 -3px 6px rgba(0, 0, 0, 0.25);';
 
-    // Personal USER BOTS get their own look, distinct from real active users:
-    // a violet/fuchsia bubble with a dashed ring and a robot glyph (plus a
-    // BOT badge on the map), instead of the blue bubble + person glyph that
-    // real personal users get.
-    const PERSONAL_BOT_ICON_BG = 'radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 1) 0%, rgba(196, 181, 253, 0.95) 38%, rgba(139, 92, 246, 0.98) 75%, rgba(91, 33, 182, 1) 100%)';
-    const PERSONAL_BOT_ICON_BORDER = 'border-[2px] border-dashed border-violet-200/95';
-    const PERSONAL_BOT_ICON_SHADOW = 'box-shadow: 0 12px 35px rgba(139, 92, 246, 0.6), inset 0 3px 6px rgba(255, 255, 255, 0.9), inset 0 -3px 6px rgba(0, 0, 0, 0.25);';
+    // Personal USER BOTS get their own look, distinct from real active users.
+    // V11.59 (Shane asked for a new bot visual): a SQUIRCLE - rounded
+    // square, not a circle - in deep indigo-to-violet with a cyan robot
+    // glyph and a solid violet border, plus the BOT badge on the map.
+    // Shape alone now reads "bot" against round users and businesses.
+    const PERSONAL_BOT_ICON_BG = 'linear-gradient(145deg, #312e81 0%, #6d28d9 55%, #9333ea 100%)';
+    const PERSONAL_BOT_ICON_BORDER = 'border-[2px] border-violet-300/90';
+    const PERSONAL_BOT_ICON_SHADOW = 'box-shadow: 0 12px 35px rgba(124, 58, 237, 0.65), inset 0 2px 5px rgba(255, 255, 255, 0.45), inset 0 -4px 8px rgba(0, 0, 0, 0.35);';
+    const PERSONAL_BOT_ICON_RADIUS = '14px';
 
     function isPersonalBot(accountType, isBot) {
       return !!isBot && accountType !== 'business';
@@ -4547,14 +4562,14 @@
         return { bg: n.bg, borderClass: n.borderClass, shadowStyle: n.shadowStyle };
       }
       if (isPersonalBot(accountType, isBot)) {
-        return { bg: PERSONAL_BOT_ICON_BG, borderClass: PERSONAL_BOT_ICON_BORDER, shadowStyle: PERSONAL_BOT_ICON_SHADOW };
+        return { bg: PERSONAL_BOT_ICON_BG, borderClass: PERSONAL_BOT_ICON_BORDER, shadowStyle: PERSONAL_BOT_ICON_SHADOW, radius: PERSONAL_BOT_ICON_RADIUS };
       }
       return { bg: UPGRADED_PERSONAL_ICON_BG, borderClass: UPGRADED_PERSONAL_ICON_BORDER, shadowStyle: UPGRADED_PERSONAL_ICON_SHADOW };
     }
 
     function renderNodeIconContent(accountType, category, isBot = false) {
       const isBiz = accountType === 'business';
-      if (!isBiz && isBot) return `<div class="bubble-glare"></div><i data-lucide="bot" class="w-5.5 h-5.5 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)] z-10" stroke-width="2.5"></i>`;
+      if (!isBiz && isBot) return `<div class="bubble-glare"></div><i data-lucide="bot" class="w-5.5 h-5.5 text-cyan-300 drop-shadow-[0_2px_6px_rgba(34,211,238,0.65)] z-10" stroke-width="2.5"></i>`; // V11.59: cyan glyph on the indigo squircle
       if (!isBiz) return `<div class="bubble-glare"></div><i data-lucide="user" class="w-5.5 h-5.5 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)] z-10" stroke-width="2.5"></i>`;
       const neonStyle = getBusinessNeonStyle(accountType, category);
       return `<i data-lucide="${neonStyle.lucideIcon}" class="w-4.5 h-4.5 ${neonStyle.iconColor} z-10" stroke-width="2.5"></i>`;
@@ -5989,7 +6004,7 @@
         return `
           <div class="p-3 rounded-2xl bg-white/5 border border-white/10 shadow-sm flex items-center justify-between ${peer.isOffline ? 'opacity-60' : ''}">
             <div class="flex items-center gap-3">
-              <div onclick="closeFriendsPanel(); openPeerActions('${escapeJsArg(peerId)}')" class="w-9 h-9 rounded-full font-semibold text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden cursor-pointer ${visual.borderClass}" style="background: ${visual.bg}; border-radius: 50%;" title="Message ${escapeChatHTML(displayLabel)} privately">
+              <div onclick="closeFriendsPanel(); openPeerActions('${escapeJsArg(peerId)}')" class="w-9 h-9 rounded-full font-semibold text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden cursor-pointer ${visual.borderClass}" style="background: ${visual.bg}; border-radius: ${visual.radius || '50%'};" title="Message ${escapeChatHTML(displayLabel)} privately">
                 ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot)}
               </div>
               <div>
@@ -6308,6 +6323,15 @@
       const sy = panY + oy * currentZoomScale;
       nodeElem.style.transform = `translate(calc(-50% + ${sx.toFixed(1)}px), calc(-50% + ${sy.toFixed(1)}px))`;
     }
+    // V11.59: icon shrink curve. sqrt keeps icons usable deep into
+    // the zoom-out (0.5x zoom -> 71% size, ~5-mile fit -> 37%,
+    // ~10-mile fit -> 26%) where the 10-mile range rule then hides
+    // peer icons outright - shrink, then disappear, per Shane.
+    function iconScaleForZoom(zoomScale) {
+      const z = Number(zoomScale);
+      if (!Number.isFinite(z) || z >= 1) return 1;
+      return Math.max(0.15, Math.sqrt(Math.max(0, z)));
+    }
     function positionAllNodesScreenSpace() {
       const container = document.getElementById('nodesContainer');
       if (!container) return;
@@ -6389,7 +6413,7 @@
           ${showUserIcon ? `
             <div class="node-icon-tap relative z-[3000] flex flex-col items-center pointer-events-auto cursor-pointer p-5 -m-5" onclick="${onIconClickJs}" onpointerdown="peerIconPointerDown(event)" onpointerup="peerIconPointerUp(event, '${escapeJsArg(peer.peerId)}')" title="${isPersonalBot(peer.accountType, peer.isBot) ? 'Personal bot' : 'Active user'} - tap ${escapeChatHTML(chatRoomName)} for chat options">
               ${peerIsAdmin ? '<div class="admin-rainbow-icon-wrap">' : ''}
-              <div class="peer-node-icon w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle z-[99999] pointer-events-auto cursor-pointer overflow-hidden ${iconVisual.borderClass}" style="background: ${circleBg}; ${iconVisual.shadowStyle || ''} border-radius: 50%;">
+              <div class="peer-node-icon w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle ${isPersonalBot(peer.accountType, peer.isBot) ? 'bot-squircle' : ''} z-[99999] pointer-events-auto cursor-pointer overflow-hidden ${iconVisual.borderClass}" style="background: ${circleBg}; ${iconVisual.shadowStyle || ''} border-radius: ${iconVisual.radius || '50%'};">
                 ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot)}
               </div>
               ${peerIsAdmin ? '</div>' : ''}
