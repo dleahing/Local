@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.63 Photo Icons + Gold/Blue/White Outlines]</title>
+  <title>LocaL - Proximity Social Network [V11.64 Thinner Icon Borders + Yellow Main Icon]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1328,7 +1328,7 @@
           </div>
           <div id="aliasChangeMessage" class="hidden"></div>
           <div class="flex items-center gap-3 mt-3">
-            <div id="avatarPhotoPreview" class="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-sky-500 text-white font-bold shadow-md" style="border: 3px solid #f59e0b;"></div>
+            <div id="avatarPhotoPreview" class="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-sky-500 text-white font-bold shadow-md" style="border: 1.5px solid #facc15;"></div>
             <div class="flex-1">
               <label class="settings-label">Your Icon Photo</label>
               <input type="file" accept="image/*" onchange="avatarPhotoChosen(this)" class="settings-input">
@@ -4930,7 +4930,7 @@
             </div>
             <div id="userAvatarGlow" class="absolute -inset-3 rounded-full bg-emerald-400/40 blur-lg animate-pulse-glow pointer-events-none"></div>
             <div id="userAvatarRainbowWrap" class="relative flex-shrink-0" style="border-radius: 50%;">
-              <div id="userAvatarCircle" onclick="refreshRadarAndSearch()" class="w-[52.2px] h-[52.2px] rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle animate-float z-[99999999] pointer-events-auto cursor-pointer hover:scale-105 transition-transform overflow-hidden" style="background: ${circleBg}; ${shadowStyle}; border-radius: 50%; border: 3px solid #f59e0b;" title="Tap to refresh radar & search chats">
+              <div id="userAvatarCircle" onclick="refreshRadarAndSearch()" class="w-[52.2px] h-[52.2px] rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle animate-float z-[99999999] pointer-events-auto cursor-pointer hover:scale-105 transition-transform overflow-hidden" style="background: ${circleBg}; ${shadowStyle}; border-radius: 50%; border: 1.5px solid #facc15;" title="Tap to refresh radar & search chats">
                 ${renderNodeIconContent(userState.type, userState.category, false, userState.avatarPhoto || '')}
               </div>
             </div>
@@ -6650,7 +6650,7 @@
           ${showUserIcon ? `
             <div class="node-icon-tap relative z-[3000] flex flex-col items-center pointer-events-auto cursor-pointer p-5 -m-5" onclick="${onIconClickJs}" onpointerdown="peerIconPointerDown(event)" onpointerup="peerIconPointerUp(event, '${escapeJsArg(peer.peerId)}')" title="${isPersonalBot(peer.accountType, peer.isBot) ? 'Personal bot' : 'Active user'} - tap ${escapeChatHTML(chatRoomName)} for chat options">
               ${peerIsAdmin ? '<div class="admin-rainbow-icon-wrap">' : ''}
-              <div class="peer-node-icon w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle ${isPersonalBot(peer.accountType, peer.isBot) ? 'bot-squircle' : ''} z-[99999] pointer-events-auto cursor-pointer overflow-hidden" style="background: ${circleBg}; ${iconVisual.shadowStyle || ''} border-radius: ${iconVisual.radius || '50%'}; border: 3px solid ${isFriend ? '#38bdf8' : '#ffffff'};">
+              <div class="peer-node-icon w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle ${isPersonalBot(peer.accountType, peer.isBot) ? 'bot-squircle' : ''} z-[99999] pointer-events-auto cursor-pointer overflow-hidden" style="background: ${circleBg}; ${iconVisual.shadowStyle || ''} border-radius: ${iconVisual.radius || '50%'}; border: 1.5px solid ${isFriend ? '#38bdf8' : '#ffffff'};">
                 ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot, peer.avatarPhoto || '')}
               </div>
               ${peerIsAdmin ? '</div>' : ''}
