@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.60 Circle Bubbles Zoomed Out + LocaL Ads]</title>
+  <title>LocaL - Proximity Social Network [V11.61 Smooth Bubble Shrink + Anchored Reveal Ring + Tips]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -364,6 +364,19 @@
     }
     .ad-dash-btn:active { transform: scale(0.96); }
     .ad-dash-btn-danger { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    /* V11.61 (Shane): smoother shrink between max and min bubble
+       size. The width cap now tracks the zoom glide continuously
+       (1px steps in the render loop) and a short ease smooths the
+       last of the stepping; the circular chip pops in gently
+       instead of swapping abruptly, and the icon scale eases. */
+    .bubble-card-el { transition: max-width 0.18s ease-out; }
+    .bubble-icon-chip { animation: bubble-chip-in 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes bubble-chip-in {
+      0% { transform: scale(0.55); opacity: 0.4; }
+      60% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .scale-compensator { transition: transform 0.15s linear; }
     .bubble-card-el.bubble-compact .bubble-card-head,
     .bubble-card-el.bubble-compact .bubble-card-info { display: none; }
     /* V11.54: the tap reveal (triggerTapReveal) - for 4 seconds,
@@ -990,6 +1003,25 @@
     </div>
   </div>
 
+  <!-- V11.61: Tip sheet - creator of the chat, or the makers of LocaL -->
+  <div id="tipSheet" class="hidden fixed inset-0 z-[999999999] bg-slate-950/70 backdrop-blur-xl flex items-end justify-center pointer-events-auto" onclick="if (event.target === this) closeTipSheet()">
+    <div class="w-full max-w-sm bg-slate-900 rounded-t-3xl p-5 pb-8 shadow-2xl">
+      <h3 id="tipSheetTitle" class="text-white font-extrabold text-base mb-1">Send a tip</h3>
+      <p class="text-slate-400 text-xs mb-4">They receive the full amount - you cover the small processing fee.</p>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button type="button" onclick="sendTip(1)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-base active:scale-95 transition-all">$1</button>
+        <button type="button" onclick="sendTip(3)" class="py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-base active:scale-95 transition-all">$3</button>
+        <button type="button" onclick="sendTip(5)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-base active:scale-95 transition-all">$5</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <input type="number" id="tipCustomInput" min="1" max="50" step="1" placeholder="Custom $ (up to $50)" class="settings-input flex-1">
+        <button type="button" onclick="sendCustomTip()" class="px-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-sm active:scale-95 transition-all">Send</button>
+      </div>
+      <button type="button" onclick="closeTipSheet()" class="w-full py-2.5 rounded-2xl text-slate-300 font-bold text-sm active:scale-[0.98] transition-all">Not now</button>
+      <p class="text-slate-500 text-[10px] text-center mt-1">Launch test mode - no payment is taken yet.</p>
+    </div>
+  </div>
+
   <!-- ADMIN MANAGEMENT MODAL -->
   <div id="adminManagementModal" onclick="if (event.target === this) closeAdminModal()" class="hidden fixed inset-0 z-[99999999] bg-slate-950/80 backdrop-blur-2xl flex items-center justify-center p-4 pointer-events-auto">
     <div class="dark-biz-bubble w-full max-w-lg rounded-[32px] p-6 border border-amber-500/50 shadow-[0_25px_60px_-15px_rgba(251,191,36,0.3)] max-h-[90vh] overflow-y-auto pointer-events-auto relative z-[99999999]">
@@ -1421,6 +1453,8 @@
         <button id="ownerDeleteRoomBtn" onclick="ownerDeleteEntireChatRoom()" title="Delete Entire Chat Room" class="hidden px-2.5 py-1.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-700 hover:bg-red-500/25 text-[10px] font-bold flex items-center gap-1 transition-all">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
         </button>
+        <button onclick="openTipSheet('creator')" title="Tip the creator of this chat" class="px-2.5 py-1.5 rounded-xl bg-amber-400/25 border border-amber-500/50 text-amber-900 text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95">💛 Tip</button>
+        <button onclick="openTipSheet('makers')" title="Tip the makers of LocaL" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 border border-violet-500/40 text-violet-900 text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95">Tip LocaL</button>
         <button onclick="playAudioEffect('click'); closeChatDrawer()" class="p-2 rounded-full glass-card hover:bg-white/80 text-slate-700 transition-all shadow-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
     </div>
@@ -3871,6 +3905,7 @@
         if (Math.abs(panX - lastPanX) > 0.05 || Math.abs(panY - lastPanY) > 0.05 || Math.abs(currentZoomScale - lastZoomOut) > 0.0005) {
           lastPanX = panX; lastPanY = panY; lastZoomOut = currentZoomScale;
           positionAllNodesScreenSpace(); // V11.58: nodes are screen-space; the map layer never transforms
+          positionTapRevealRing(); // V11.61: anchored ring follows pan/zoom
           const nodesElForScale = document.getElementById('nodesContainer'); if (nodesElForScale) nodesElForScale.style.setProperty('--icon-scale', iconScaleForZoom(currentZoomScale).toFixed(4)); // V11.59
           if (radarPanZoom) { radarPanZoom.style.setProperty('--pan-x', `${panX}px`); radarPanZoom.style.setProperty('--pan-y', `${panY}px`); } // V11.52
           applyDragEdgeGeometry(); // V11.47: zoom changed - keep the drag band's on-screen thickness constant
@@ -3922,7 +3957,7 @@
               document.querySelectorAll('.bubble-card-el').forEach(el => { if (el.closest('.node-item')?.classList.contains('peek-reveal')) return; el.style.maxWidth = `${el.dataset.cardMax}px`; });
               lastBubbleCap.px = null;
             }
-          } else if (lastBubbleCap.px === null || Math.abs(bubbleCapNow - lastBubbleCap.px) >= 3) {
+          } else if (lastBubbleCap.px === null || Math.abs(bubbleCapNow - lastBubbleCap.px) >= 1) { // V11.61: continuous cap tracking for a smooth shrink (was 3px steps)
             document.querySelectorAll('.bubble-card-el').forEach(el => { if (el.closest('.node-item')?.classList.contains('peek-reveal')) return; const cm = Number(el.dataset.cardMax); el.style.maxWidth = `${(Number.isFinite(cm) && cm > 0) ? Math.min(cm, bubbleCapNow) : bubbleCapNow}px`; });
             lastBubbleCap.px = bubbleCapNow;
           }
@@ -4549,10 +4584,25 @@
     const TAP_REVEAL_MS = 4000;
     let tapRevealTimer = null;
     let tapRevealEl = null;
+    let tapRevealWorld = null; // V11.61: {x, y, radius} in world pixels (zoom-1 offsets from centre)
+    // V11.61 (Shane): the reveal ring is fixed to the tapped LOCATION,
+    // not the screen - it moves when the map pans and shrinks/grows
+    // with the zoom, keeping its fixed world size.
+    function positionTapRevealRing() {
+      if (!tapRevealEl || !tapRevealWorld) return;
+      const sx = window.innerWidth / 2 + panX + tapRevealWorld.x * currentZoomScale;
+      const sy = window.innerHeight / 2 + panY + tapRevealWorld.y * currentZoomScale;
+      const d = tapRevealWorld.radius * 2 * currentZoomScale;
+      tapRevealEl.style.left = sx + 'px';
+      tapRevealEl.style.top = sy + 'px';
+      tapRevealEl.style.width = d + 'px';
+      tapRevealEl.style.height = d + 'px';
+    }
     function clearTapReveal() {
       if (tapRevealTimer) { clearTimeout(tapRevealTimer); tapRevealTimer = null; }
       document.querySelectorAll('#nodesContainer .node-item.peek-reveal').forEach(el => el.classList.remove('peek-reveal'));
       if (tapRevealEl) { tapRevealEl.remove(); tapRevealEl = null; }
+      tapRevealWorld = null; // V11.61
       // V11.55: peers the reveal rendered uncapped go back to their
       // capped form when it ends. Emptying the peek set changes
       // their cap mode, which rides in the node render signature,
@@ -4564,14 +4614,23 @@
     }
     function triggerTapReveal(clientX, clientY) {
       clearTapReveal();
+      // V11.61: convert the tap to world coordinates so the ring
+      // stays fixed to that location while panning/zooming. The
+      // world radius is chosen so the ring starts at the familiar
+      // 280px screen size at the current zoom.
+      const zoom = Math.max(0.01, currentZoomScale);
+      tapRevealWorld = {
+        x: (clientX - window.innerWidth / 2 - panX) / zoom,
+        y: (clientY - window.innerHeight / 2 - panY) / zoom,
+        radius: TAP_REVEAL_RADIUS_PX / zoom
+      };
       const container = document.getElementById('tapPulseContainer');
       if (container) {
         const area = document.createElement('div');
         area.className = 'tap-reveal-area';
-        area.style.left = `${clientX}px`;
-        area.style.top = `${clientY}px`;
         container.appendChild(area);
         tapRevealEl = area;
+        positionTapRevealRing();
       }
       let needsFullRestore = false;
       document.querySelectorAll('#nodesContainer .node-item').forEach(nodeEl => {
@@ -4583,7 +4642,15 @@
         if (!rect || !(rect.width > 0 && rect.height > 0)) rect = nodeEl.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        if (Math.hypot(cx - clientX, cy - clientY) <= TAP_REVEAL_RADIUS_PX) {
+        // V11.61: inclusion is by world distance to the anchored
+        // ring (node offsets are world pixels), so the same peers
+        // stay revealed wherever the map moves during the 4 seconds.
+        const ox = Number(nodeEl.dataset.offsetX || 0);
+        const oy = Number(nodeEl.dataset.offsetY || 0);
+        const inRing = tapRevealWorld
+          ? Math.hypot(ox - tapRevealWorld.x, oy - tapRevealWorld.y) <= tapRevealWorld.radius
+          : Math.hypot(cx - clientX, cy - clientY) <= TAP_REVEAL_RADIUS_PX;
+        if (inRing) {
           nodeEl.classList.add('peek-reveal');
           // V11.55: the reveal restores the bubble in full too. The
           // CSS overrides un-hide a compact card's header/info and
@@ -6843,6 +6910,40 @@
     }
 
     initAds(); // V11.60
+
+    // ================= V11.61: Tips =================
+    // Per Shane: a Tip button in the chat for the creator of the chat,
+    // and one for the makers of the app. Amounts $1/$3/$5/custom to
+    // $50 from the tipping spec (receiver gets the full amount, tipper
+    // covers the fee, LocaL takes $0 on creator tips). Payment is not
+    // connected yet - tips are recorded on-device in launch test mode
+    // until Stripe Connect / Apple IAP is decided.
+    let tipRecipient = 'creator';
+    function openTipSheet(who) {
+      tipRecipient = who;
+      const creatorName = (document.getElementById('chatTargetName')?.textContent || 'the creator').trim();
+      document.getElementById('tipSheetTitle').textContent =
+        who === 'makers' ? '💛 Tip the makers of LocaL' : '💛 Tip ' + creatorName;
+      document.getElementById('tipSheet').classList.remove('hidden');
+    }
+    function closeTipSheet() { document.getElementById('tipSheet').classList.add('hidden'); }
+    function sendCustomTip() {
+      const amount = Math.round(Number(document.getElementById('tipCustomInput').value));
+      if (!amount || amount < 1 || amount > 50) { showToast('Enter an amount from $1 to $50', 'info'); return; }
+      sendTip(amount);
+    }
+    function sendTip(amount) {
+      const creatorName = (document.getElementById('chatTargetName')?.textContent || 'the creator').trim();
+      const to = tipRecipient === 'makers' ? 'the makers of LocaL' : creatorName;
+      try {
+        const tips = JSON.parse(localStorage.getItem('local_tips_v1') || '[]');
+        tips.push({ to, amount, at: Date.now(), testMode: true });
+        localStorage.setItem('local_tips_v1', JSON.stringify(tips));
+      } catch (e) {}
+      closeTipSheet();
+      playAudioEffect('chime');
+      showToast('💛 $' + amount + ' tip to ' + to + ' (launch test mode - no payment taken)', 'info');
+    }
 
     // V11.15 (#4): the expiry loop's handle is stored so sign-out can stop
     // it; previously it ran forever, even on a signed-out session.
