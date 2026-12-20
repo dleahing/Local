@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.62 Pinned Chats Hide Map Bubbles + Ad X Fix]</title>
+  <title>LocaL - Proximity Social Network [V11.63 Photo Icons + Gold/Blue/White Outlines]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1327,6 +1327,14 @@
             <span class="settings-hint">Checks Supabase first - if the name is taken, the box gets a red border and you can try another.</span>
           </div>
           <div id="aliasChangeMessage" class="hidden"></div>
+          <div class="flex items-center gap-3 mt-3">
+            <div id="avatarPhotoPreview" class="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-sky-500 text-white font-bold shadow-md" style="border: 3px solid #f59e0b;"></div>
+            <div class="flex-1">
+              <label class="settings-label">Your Icon Photo</label>
+              <input type="file" accept="image/*" onchange="avatarPhotoChosen(this)" class="settings-input">
+              <button type="button" onclick="removeAvatarPhoto()" class="text-[10px] font-bold text-red-300 mt-1">Remove photo</button>
+            </div>
+          </div>
           <p class="settings-hint mt-1" id="settingsAliasHint">Your alias is tied securely to your Supabase profile and must be unique across the mesh.</p>
         </div>
 
@@ -1707,7 +1715,8 @@
       hideMyName: false,
       hideBusinesses: false,
       hideBots: false,
-      profileCreated: false
+      profileCreated: false,
+      avatarPhoto: '' // V11.63: optional photo for the user icon (compressed data URL)
     };
 
     let activeBubbleBySender = {};
@@ -3334,7 +3343,7 @@
       avatarEl.className = `w-9 h-9 rounded-full font-medium text-xs flex items-center justify-center shadow-md overflow-hidden flex-shrink-0 ${visual.borderClass}`;
       avatarEl.style.background = visual.bg;
       avatarEl.style.borderRadius = visual.radius || '50%'; // V11.59: bot squircle in the popover too
-      avatarEl.innerHTML = renderNodeIconContent(peer.accountType, peer.category, peer.isBot).replace('<div class="bubble-glare"></div>', ''); // V11.32: no white glare streak inside the private chat box
+      avatarEl.innerHTML = renderNodeIconContent(peer.accountType, peer.category, peer.isBot, peer.avatarPhoto || '').replace('<div class="bubble-glare"></div>', ''); // V11.32: no white glare streak inside the private chat box
       document.getElementById('peerActionPopover').classList.remove('hidden');
       cancelRemoveFriend(); // V11.40
       updatePeerActionFriendBtn();
@@ -3957,6 +3966,7 @@
             lastBubbleCap.mode = bubbleModeNow;
             lastBubbleCap.px = bubbleModeNow === 'chip' ? 0 : null;
             scheduleExpensiveRadiusRender();
+            renderUserTopBubbleContent(false); // V11.63: own bubble takes the same circle/card form as everyone else's, at the same moment
           }
         } else {
           const modeChanged = bubbleModeNow !== lastBubbleCap.mode;
@@ -4791,7 +4801,9 @@
       return { bg: UPGRADED_PERSONAL_ICON_BG, borderClass: UPGRADED_PERSONAL_ICON_BORDER, shadowStyle: UPGRADED_PERSONAL_ICON_SHADOW };
     }
 
-    function renderNodeIconContent(accountType, category, isBot = false) {
+    function renderNodeIconContent(accountType, category, isBot = false, avatarPhoto = '') {
+      // V11.63: a user's photo fills their icon when they set one.
+      if (avatarPhoto) return `<img src="${avatarPhoto}" alt="" class="w-full h-full object-cover" style="border-radius: inherit;">`;
       const isBiz = accountType === 'business';
       if (!isBiz && isBot) return `<div class="bubble-glare"></div><i data-lucide="bot" class="w-5.5 h-5.5 text-cyan-300 drop-shadow-[0_2px_6px_rgba(34,211,238,0.65)] z-10" stroke-width="2.5"></i>`; // V11.59: cyan glyph on the indigo squircle
       if (!isBiz) return `<div class="bubble-glare"></div><i data-lucide="user" class="w-5.5 h-5.5 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)] z-10" stroke-width="2.5"></i>`;
@@ -4918,8 +4930,8 @@
             </div>
             <div id="userAvatarGlow" class="absolute -inset-3 rounded-full bg-emerald-400/40 blur-lg animate-pulse-glow pointer-events-none"></div>
             <div id="userAvatarRainbowWrap" class="relative flex-shrink-0" style="border-radius: 50%;">
-              <div id="userAvatarCircle" onclick="refreshRadarAndSearch()" class="w-[52.2px] h-[52.2px] rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle animate-float z-[99999999] pointer-events-auto cursor-pointer hover:scale-105 transition-transform overflow-hidden ${borderClass}" style="background: ${circleBg}; ${shadowStyle}; border-radius: 50%;" title="Tap to refresh radar & search chats">
-                ${renderNodeIconContent(userState.type, userState.category)}
+              <div id="userAvatarCircle" onclick="refreshRadarAndSearch()" class="w-[52.2px] h-[52.2px] rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle animate-float z-[99999999] pointer-events-auto cursor-pointer hover:scale-105 transition-transform overflow-hidden" style="background: ${circleBg}; ${shadowStyle}; border-radius: 50%; border: 3px solid #f59e0b;" title="Tap to refresh radar & search chats">
+                ${renderNodeIconContent(userState.type, userState.category, false, userState.avatarPhoto || '')}
               </div>
             </div>
             <div class="node-under-icon"><span id="userNameLabel" class="peer-name-label"${userState.type === 'business' ? ` style="color: ${getBusinessCategoryColorHex(userState.category)}"` : ''}>${escapeChatHTML(getDisplayName(userState.alias, userState.hideMyName, userState.type))}</span></div>
@@ -5721,7 +5733,7 @@
         rawSender: data.sender, peerId: data.peerId, lat: data.lat, lng: data.lng,
         distance, bubbleColor: data.bubbleColor || 'violet', accountType: data.accountType || 'personal',
         category: data.category || 'store', openTime: data.openTime || '09:00', closeTime: data.closeTime || '21:00',
-        hours: calculatedHours, address: data.address || '', businessInfo: data.businessInfo || '', interestFilter: data.interestFilter || 'none', hideMyName: data.hideMyName || false,
+        hours: calculatedHours, address: data.address || '', businessInfo: data.businessInfo || '', interestFilter: data.interestFilter || 'none', hideMyName: data.hideMyName || false, avatarPhoto: data.avatarPhoto || '', // V11.63
         lastSeen: Date.now(),
         question: resolvedQuestion,
         createdAt: resolvedCreatedAt,
@@ -6229,7 +6241,7 @@
           <div class="p-3 rounded-2xl bg-white/5 border border-white/10 shadow-sm flex items-center justify-between ${peer.isOffline ? 'opacity-60' : ''}">
             <div class="flex items-center gap-3">
               <div onclick="closeFriendsPanel(); openPeerActions('${escapeJsArg(peerId)}')" class="w-9 h-9 rounded-full font-semibold text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden cursor-pointer ${visual.borderClass}" style="background: ${visual.bg}; border-radius: ${visual.radius || '50%'};" title="Message ${escapeChatHTML(displayLabel)} privately">
-                ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot)}
+                ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot, peer.avatarPhoto || '')}
               </div>
               <div>
                 <div class="flex items-center gap-1.5">
@@ -6312,7 +6324,7 @@
           <div class="p-3 rounded-2xl bg-white/60 border border-white/80 shadow-sm flex items-center justify-between transition-opacity ${isWithinRadius ? 'opacity-100' : 'opacity-40'}">
             <div class="flex items-center gap-3">
               <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(peerId)}')" class="w-7.5 h-7.5 rounded-full font-semibold text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(peer.accountType, peer.category, peer.isBot).borderClass}" style="background: ${getNodeIconVisual(peer.accountType, peer.category, peer.isBot).bg}; border-radius: 50%;">
-                ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot)}
+                ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot, peer.avatarPhoto || '')}
               </div>
               <div>
                 <div class="flex items-center gap-1.5">
@@ -6480,6 +6492,7 @@
         hours: userState.hours, address: userState.type === 'business' ? (userState.address || '') : '', businessInfo: userState.type === 'business' ? (userState.businessInfo || '') : '', interestFilter: userState.interestFilter, hideMyName: userState.hideMyName, // V11.11: address rides along so business bubbles can show it in their info section (V11.27: the store info text rides along the same way)
         isBot: false,
         isAdmin: isAdminUser,
+        avatarPhoto: userState.avatarPhoto || '', // V11.63
         question: (activeTopicState.createdAt && (Date.now() - activeTopicState.createdAt <= BUBBLE_LIFETIME_MS)) ? activeTopicState.text : null,
         createdAt: (activeTopicState.createdAt && (Date.now() - activeTopicState.createdAt <= BUBBLE_LIFETIME_MS)) ? activeTopicState.createdAt : null
       };
@@ -6622,7 +6635,7 @@
       const onIconClickJs = `playAudioEffect('chime'); openPeerActions('${escapeJsArg(peer.peerId)}')`; // V11.20: icon tap offers Bubble Chat / Private Message
 
       const capModeSig = (() => { const c = capForPeer(peer.peerId, userState.radius, currentZoomScale); return c === 0 ? 'chip' : (Number.isFinite(c) ? 'compact' : 'full'); })(); // V11.55: the card's cap form rides in the render signature - without it the sig gate keeps a stale form (full/compact/chip) until an unrelated field changes, so cap crossings and tap-reveal restores would never rebuild the card
-      const renderSig = [peer.question || '', peer.createdAt || '', peer.accountType || '', peer.category || '', peer.isBot ? 'bot' : '', peer.isOffline ? 'off' : '', peerIsAdmin ? 'admin' : '', hasUnread ? 'unread' : '', peer.hours || '', peer.address || '', peer.businessInfo || '', peer.rawSender || '', peer.hideMyName ? 'anon' : '', userState.interestFilter || '', unlimitedRadarActive ? 'unlim' : '', currentLayoutMode === 'right' ? 'listR' : 'map', peer.distance != null ? Math.round(peer.distance / 50) : '', (localChatCache[roomId] || []).length, peer.peerId === WELCOME_GUIDE_PEER_ID ? (welcomeGuideOpened ? 'wg-open' : 'wg-new') : '', capModeSig].join('|'); // V11.13: layout mode in the signature so bubbles hide/show with the right list
+      const renderSig = [peer.question || '', peer.createdAt || '', peer.accountType || '', peer.category || '', peer.isBot ? 'bot' : '', isFriend ? 'friend' : '', peer.avatarPhoto ? 'photo' + peer.avatarPhoto.length : '', peer.isOffline ? 'off' : '', peerIsAdmin ? 'admin' : '', hasUnread ? 'unread' : '', peer.hours || '', peer.address || '', peer.businessInfo || '', peer.rawSender || '', peer.hideMyName ? 'anon' : '', userState.interestFilter || '', unlimitedRadarActive ? 'unlim' : '', currentLayoutMode === 'right' ? 'listR' : 'map', peer.distance != null ? Math.round(peer.distance / 50) : '', (localChatCache[roomId] || []).length, peer.peerId === WELCOME_GUIDE_PEER_ID ? (welcomeGuideOpened ? 'wg-open' : 'wg-new') : '', capModeSig].join('|'); // V11.13: layout mode in the signature so bubbles hide/show with the right list
       if (nodeElem.dataset.renderSig === renderSig && nodeElem.innerHTML) {
         return;
       }
@@ -6637,8 +6650,8 @@
           ${showUserIcon ? `
             <div class="node-icon-tap relative z-[3000] flex flex-col items-center pointer-events-auto cursor-pointer p-5 -m-5" onclick="${onIconClickJs}" onpointerdown="peerIconPointerDown(event)" onpointerup="peerIconPointerUp(event, '${escapeJsArg(peer.peerId)}')" title="${isPersonalBot(peer.accountType, peer.isBot) ? 'Personal bot' : 'Active user'} - tap ${escapeChatHTML(chatRoomName)} for chat options">
               ${peerIsAdmin ? '<div class="admin-rainbow-icon-wrap">' : ''}
-              <div class="peer-node-icon w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle ${isPersonalBot(peer.accountType, peer.isBot) ? 'bot-squircle' : ''} z-[99999] pointer-events-auto cursor-pointer overflow-hidden ${iconVisual.borderClass}" style="background: ${circleBg}; ${iconVisual.shadowStyle || ''} border-radius: ${iconVisual.radius || '50%'};">
-                ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot)}
+              <div class="peer-node-icon w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-2xl animate-bubble-subtle ${isPersonalBot(peer.accountType, peer.isBot) ? 'bot-squircle' : ''} z-[99999] pointer-events-auto cursor-pointer overflow-hidden" style="background: ${circleBg}; ${iconVisual.shadowStyle || ''} border-radius: ${iconVisual.radius || '50%'}; border: 3px solid ${isFriend ? '#38bdf8' : '#ffffff'};">
+                ${renderNodeIconContent(peer.accountType, peer.category, peer.isBot, peer.avatarPhoto || '')}
               </div>
               ${peerIsAdmin ? '</div>' : ''}
               ${hasUnread ? '<span class="unread-badge" title="Unread replies">!</span>' : ''}
@@ -6926,6 +6939,46 @@
     }
 
     initAds(); // V11.60
+
+    // ================= V11.63: Photo user icon =================
+    function refreshAvatarPhotoPreview() {
+      const prev = document.getElementById('avatarPhotoPreview');
+      if (prev) prev.innerHTML = userState.avatarPhoto
+        ? `<img src="${userState.avatarPhoto}" alt="" class="w-full h-full object-cover">`
+        : '<span>📷</span>';
+      const circle = document.getElementById('userAvatarCircle');
+      if (circle && userState.avatarPhoto) {
+        circle.innerHTML = `<img src="${userState.avatarPhoto}" alt="" class="w-full h-full object-cover" style="border-radius: 50%;">`;
+      }
+    }
+    function avatarPhotoChosen(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        // Centre-crop square, compress to 160px - small enough to
+        // ride the presence broadcast to nearby peers.
+        const side = Math.min(img.width, img.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = 160; canvas.height = 160;
+        canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160);
+        userState.avatarPhoto = canvas.toDataURL('image/jpeg', 0.82);
+        URL.revokeObjectURL(img.src);
+        savePersistentData();
+        refreshAvatarPhotoPreview();
+        announcePresence();
+        showToast('Your icon photo is set', 'check-circle');
+      };
+      img.src = URL.createObjectURL(file);
+    }
+    function removeAvatarPhoto() {
+      userState.avatarPhoto = '';
+      savePersistentData();
+      refreshAvatarPhotoPreview();
+      announcePresence();
+      showToast('Icon photo removed', 'info');
+    }
+    refreshAvatarPhotoPreview();
     applyLeftChatListVisibility(); // V11.62: pinned chats start showing, so map bubbles start hidden
 
     // ================= V11.61: Tips =================
