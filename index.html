@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.59 Bubbles Never Vanish + Icons Shrink With Zoom + New Bot Look]</title>
+  <title>LocaL - Proximity Social Network [V11.60 Circle Bubbles Zoomed Out + LocaL Ads]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -294,6 +294,76 @@
        render the full card; compact is a class, toggled live by the
        render loop, so the tap reveal below can restore the full
        card without rebuilding its text. */
+    /* V11.60: the zoomed-out bubble is a true circle with the chat
+       icon dead centre, every kind - personal, business, own, admin. */
+    .bubble-icon-chip {
+      width: 42px; height: 42px; border-radius: 9999px !important;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 !important; flex-shrink: 0;
+    }
+    .bubble-icon-chip svg { width: 20px; height: 20px; }
+    .bubble-icon-chip .admin-rainbow-inner {
+      width: 100%; height: 100%; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center; padding: 0 !important;
+    }
+    /* V11.60: LocaL Ads - one banner slot above the composer. */
+    #adSlot { margin-bottom: 10px; }
+    .ad-banner {
+      position: relative; display: flex; background: #fff; border-radius: 20px;
+      overflow: hidden; box-shadow: 0 14px 35px rgba(15, 23, 42, 0.35);
+      min-height: 104px; text-align: left;
+    }
+    .ad-banner-photo { width: 60%; object-fit: cover; flex-shrink: 0; }
+    .ad-banner-photo-fallback {
+      display: flex; align-items: center; justify-content: center; font-size: 44px;
+    }
+    .ad-banner-copy {
+      width: 40%; padding: 10px 12px; display: flex; flex-direction: column;
+      align-items: flex-start; gap: 2px; color: #0f172a;
+    }
+    .ad-banner-label { font-size: 8px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #94a3b8; }
+    .ad-banner-name { font-size: 15px; font-weight: 800; line-height: 1.15; }
+    .ad-banner-meta { font-size: 10px; font-weight: 600; color: #64748b; }
+    .ad-banner-offer { font-size: 11px; font-weight: 600; color: #334155; line-height: 1.25; }
+    .ad-banner-cta {
+      margin-top: auto; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800;
+      padding: 6px 16px; border-radius: 9999px; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.4);
+    }
+    .ad-banner-cta:active { transform: scale(0.95); }
+    .ad-banner-x {
+      position: absolute; top: -2px; right: -2px; width: 26px; height: 26px;
+      border-radius: 9999px; background: #fff; color: #334155; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35); z-index: 2;
+    }
+    .ad-tier {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      text-align: left; padding: 12px 14px; border-radius: 16px; margin-bottom: 8px;
+      background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.14); color: #fff;
+    }
+    .ad-tier small { display: block; font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .ad-tier-selected { border-color: #38bdf8; background: rgba(56,189,248,0.14); }
+    .ad-tier-popular { font-size: 8px; font-weight: 800; letter-spacing: 0.12em; color: #38bdf8; }
+    .ad-tier-price { font-size: 16px; font-weight: 800; white-space: nowrap; }
+    .ad-tier-price s { color: #94a3b8; font-size: 12px; font-weight: 600; }
+    .ad-dash-card {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px; padding: 12px; margin-bottom: 12px;
+    }
+    .ad-live-badge {
+      font-size: 8px; font-weight: 800; letter-spacing: 0.14em; color: #052e16;
+      background: #4ade80; padding: 3px 8px; border-radius: 9999px;
+    }
+    .ad-live-badge-off { background: #64748b; color: #fff; }
+    .ad-dash-stats { display: flex; gap: 14px; font-size: 11px; font-weight: 700; color: #cbd5e1; margin-top: 8px; }
+    .ad-progress { height: 5px; border-radius: 9999px; background: rgba(255,255,255,0.14); margin-top: 6px; overflow: hidden; }
+    .ad-progress > div { height: 100%; background: #38bdf8; border-radius: 9999px; }
+    .ad-dash-btn {
+      flex: 1; padding: 8px 4px; border-radius: 12px; font-size: 11px; font-weight: 700;
+      background: rgba(255,255,255,0.1); color: #fff;
+    }
+    .ad-dash-btn:active { transform: scale(0.96); }
+    .ad-dash-btn-danger { background: rgba(239,68,68,0.2); color: #fca5a5; }
     .bubble-card-el.bubble-compact .bubble-card-head,
     .bubble-card-el.bubble-compact .bubble-card-info { display: none; }
     /* V11.54: the tap reveal (triggerTapReveal) - for 4 seconds,
@@ -811,6 +881,8 @@
 
   <!-- Bottom Action Dock Bubble -->
   <div id="actionDockContainer" class="fixed bottom-8 left-1/2 -translate-x-1/2 z-40 pointer-events-auto w-full max-w-sm px-4 transform-gpu">
+    <!-- V11.60: LocaL Ads banner slot, directly above the composer -->
+    <div id="adSlot" class="hidden"></div>
     <div class="dark-biz-bubble px-4 py-3 rounded-3xl flex flex-col gap-2.5 shadow-2xl backdrop-blur-xl">
       <div class="flex items-center gap-2.5">
         <i data-lucide="message-circle" class="w-6 h-6 flex-shrink-0 text-amber-500" stroke-width="2.2"></i>
@@ -853,6 +925,68 @@
         </div>
       </div>
       <p class="text-[9px] text-slate-500 mt-2 text-center">Private messages are only shown to you and this person.</p>
+    </div>
+  </div>
+
+  <!-- V11.60: Hide ads sheet - the banner X opens this, never closes instantly -->
+  <div id="hideAdsSheet" class="hidden fixed inset-0 z-[99999999] bg-slate-950/70 backdrop-blur-xl flex items-end justify-center pointer-events-auto" onclick="if (event.target === this) closeHideAdsSheet()">
+    <div class="w-full max-w-sm bg-slate-900 rounded-t-3xl p-5 pb-8 shadow-2xl">
+      <h3 class="text-white font-extrabold text-base mb-1">Hide ads?</h3>
+      <p class="text-slate-400 text-xs mb-4">Ads from nearby businesses keep LocaL free.</p>
+      <button type="button" onclick="hideAdsForToday()" class="w-full py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm mb-2 active:scale-[0.98] transition-all">Hide ads for today <span class="text-slate-400 font-semibold">· Free</span></button>
+      <button type="button" onclick="goAdFree()" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-sm mb-2 active:scale-[0.98] transition-all">Go ad-free · $2.99/month <span class="text-[9px] font-extrabold tracking-widest bg-white/25 px-2 py-0.5 rounded-full ml-1">POPULAR</span></button>
+      <button type="button" onclick="closeHideAdsSheet()" class="w-full py-3 rounded-2xl text-slate-300 font-bold text-sm active:scale-[0.98] transition-all">Keep ads</button>
+    </div>
+  </div>
+
+  <!-- V11.60: Business ads - create, targeting, dashboard -->
+  <div id="adsModal" class="hidden fixed inset-0 z-[99999999] bg-slate-950/85 backdrop-blur-2xl flex items-center justify-center p-4 pointer-events-auto" onclick="if (event.target === this) closeAdsModal()">
+    <div class="w-full max-w-sm max-h-[88vh] overflow-y-auto bg-slate-900 rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-white font-extrabold text-base">LocaL Ads</h3>
+        <button type="button" onclick="closeAdsModal()" class="p-1.5 rounded-full bg-white/10 text-slate-300" aria-label="Close ads">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button type="button" onclick="showAdsView('create')" class="py-2 rounded-xl bg-white/10 text-white text-[11px] font-bold active:scale-95 transition-all">Create ad</button>
+        <button type="button" onclick="showAdsView('targeting')" class="py-2 rounded-xl bg-white/10 text-white text-[11px] font-bold active:scale-95 transition-all">Who sees it</button>
+        <button type="button" onclick="showAdsView('dashboard')" class="py-2 rounded-xl bg-white/10 text-white text-[11px] font-bold active:scale-95 transition-all">Dashboard</button>
+      </div>
+
+      <div id="adsView-create">
+        <p class="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-2">Step 1 · Create your ad</p>
+        <div id="adPreview" class="mb-3"></div>
+        <label class="block text-[10px] font-semibold text-slate-300 mb-1">Photo</label>
+        <input type="file" accept="image/*" onchange="adPhotoChosen(this)" class="settings-input mb-3">
+        <label class="block text-[10px] font-semibold text-slate-300 mb-1">Business name</label>
+        <input type="text" id="adNameInput" maxlength="40" placeholder="e.g. Burger Barn" oninput="updateAdPreview()" class="settings-input mb-3">
+        <label class="block text-[10px] font-semibold text-slate-300 mb-1">Offer</label>
+        <input type="text" id="adOfferInput" maxlength="60" placeholder="e.g. Buy one get one free" oninput="updateAdPreview()" class="settings-input mb-3">
+        <label class="block text-[10px] font-semibold text-slate-300 mb-1">Button</label>
+        <select id="adCtaSelect" onchange="updateAdPreview()" class="settings-input mb-3">
+          <option>Order</option><option>Directions</option><option>Book</option><option>Call</option>
+        </select>
+        <label class="block text-[10px] font-semibold text-slate-300 mb-1">Phone (for Call) / Link (for Order & Book) - optional</label>
+        <input type="text" id="adPhoneInput" placeholder="Phone number" class="settings-input mb-2">
+        <input type="url" id="adLinkInput" placeholder="https://your-order-page.example" class="settings-input mb-4">
+        <button type="button" onclick="showAdsView('targeting')" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-sm active:scale-[0.98] transition-all">Next: who sees your ad</button>
+      </div>
+
+      <div id="adsView-targeting" class="hidden">
+        <p class="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-2">Step 2 · Who sees your ad</p>
+        <label class="block text-[10px] font-semibold text-slate-300 mb-1">Radius from your door: <span id="adRadiusLabel">1.0 mi</span></label>
+        <input type="range" id="adRadiusSlider" min="0.1" max="5" step="0.1" value="1" oninput="updateAdReach()" class="w-full accent-sky-400 cursor-pointer mb-1">
+        <p id="adReachLabel" class="text-slate-400 text-[11px] mb-4">Estimated reach: ~160 people nearby</p>
+        <p class="text-slate-300 text-[11px] font-bold mb-2">Launch pricing <span class="text-slate-500 font-semibold">- founding rate locked in</span></p>
+        <div id="adTierList"></div>
+        <button type="button" id="adPayButton" onclick="publishAd()" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm mt-2 active:scale-[0.98] transition-all">Pay &amp; go live</button>
+        <p class="text-slate-500 text-[10px] text-center mt-2">Launch test mode - no payment is taken yet.</p>
+      </div>
+
+      <div id="adsView-dashboard" class="hidden">
+        <p class="text-slate-400 text-[11px] font-bold uppercase tracking-wider mb-3">Your ads</p>
+        <div id="adDashboardList"></div>
+        <button type="button" onclick="showAdsView('create')" class="w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-sm active:scale-[0.98] transition-all">Create another ad</button>
+      </div>
     </div>
   </div>
 
@@ -1133,6 +1267,8 @@
             <label class="settings-label">About Your Store (shows in your bubble's info section)</label>
             <textarea id="businessInfoInput" rows="2" maxlength="140" placeholder="e.g. Family-owned since 1998 - fresh catch daily, patio seating, dog friendly." class="settings-input"></textarea>
           </div>
+          <button type="button" onclick="openAdsModal()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-sky-500 text-white font-bold text-sm active:scale-[0.98] transition-all">📣 Place an ad / My ads</button>
+          <p class="settings-hint">Your banner above the composer, shown to people near your door. Launch pricing from $3/day.</p>
         </div>
         </div>
 
@@ -2059,9 +2195,14 @@
     // and the zoom cap. 0 (icon-only) dominates; Infinity is the
     // identity for the other side.
     function bubbleCapFor(radiusMeters, zoomScale) {
-      // V11.59: caps floor at 46px, so the min is always a real,
-      // visible card width - the chip form is unreachable.
-      return Math.min(bubbleCardCapPx(radiusMeters), bubbleZoomCapPx(zoomScale));
+      // V11.60 (Shane): bubbles shrink as usual and END as a small
+      // circle with the chat icon in the middle. Once the cap would
+      // squeeze the card to 72px or less, the builders render the
+      // circular chip instead - businesses included. The chip is
+      // never hidden (declutter hides nothing since V11.59), so the
+      // bubble shrinks, circles, and stays.
+      const cap = Math.min(bubbleCardCapPx(radiusMeters), bubbleZoomCapPx(zoomScale));
+      return cap <= 72 ? 0 : cap;
     }
     // V11.55 (per Shane): the tap reveal restores everything to
     // normal inside its radius - including bubbles the cap had
@@ -6428,6 +6569,280 @@
       `;
       lucide.createIcons();
     }
+
+    // ================= V11.60: LocaL Ads (per Shane's ad spec, 2026-12-19) =================
+    // One banner slot above the composer, sold to nearby businesses.
+    // Template: photo ~60% / wording ~40%, Ad label, name, distance (+rating
+    // when set), offer, one CTA. Floating X opens the hide-ads sheet (free
+    // hide-for-today, ad-free placeholder). Business flow: create -> targeting
+    // (radius + launch tier) -> dashboard (views/taps/time-left/pause/boost).
+    // Ads persist locally and sync to the Supabase `local_ads` table when it
+    // exists (see LocaL_V11.60_ads.sql); every sync failure is silent and the
+    // local copy keeps working. Payment is NOT connected yet - "Pay & go
+    // live" runs in launch test mode until Stripe/Apple Pay is decided.
+    // Demo ads (from the spec examples) fill the slot only when no real ad
+    // is live within range, so the slot is never an empty hole.
+    const AD_STORAGE_KEY = 'local_ads_v1';
+    const AD_HIDE_KEY = 'local_ads_hidden_date';
+    const AD_TIERS = [
+      { id: 'starter', name: 'Starter', price: 3, regular: 9, days: 1, maxRadiusMi: 0.5, blurb: 'Cheap enough to try on impulse - good for a daily special' },
+      { id: 'neighborhood', name: 'Neighborhood', price: 9, regular: 25, days: 3, maxRadiusMi: 1, popular: true, blurb: 'The tier most shops will pick' },
+      { id: 'takeover', name: 'Takeover', price: 19, regular: 49, days: 7, maxRadiusMi: 3, blurb: 'Priority placement nearby - own the area all week' }
+    ];
+    const AD_DEMO = [
+      { id: 'demo-burger', demo: true, name: 'Burger Barn', offer: 'Buy one get one free', cta: 'Order', rating: 4.8, demoDistanceMi: 0.2, gradient: 'linear-gradient(135deg,#f97316,#dc2626)', emoji: '🍔', radiusMi: 5, tier: 'neighborhood', status: 'live', views: 0, taps: 0, endsAt: Date.now() + 86400000 },
+      { id: 'demo-coffee', demo: true, name: 'Sunrise Coffee', offer: 'Free pastry with any latte', cta: 'Directions', rating: 4.9, demoDistanceMi: 0.4, gradient: 'linear-gradient(135deg,#b45309,#78350f)', emoji: '☕', radiusMi: 5, tier: 'starter', status: 'live', views: 0, taps: 0, endsAt: Date.now() + 86400000 },
+      { id: 'demo-barber', demo: true, name: 'Sharp Cuts Barbers', offer: '$5 off your first cut', cta: 'Book', rating: 4.7, demoDistanceMi: 0.6, gradient: 'linear-gradient(135deg,#0f766e,#134e4a)', emoji: '✂️', radiusMi: 5, tier: 'starter', status: 'live', views: 0, taps: 0, endsAt: Date.now() + 86400000 }
+    ];
+    let localAds = [];
+    let adRotationIndex = 0;
+    let adRotationTimer = null;
+    let adDraftPhoto = '';
+    let adSelectedTier = 'neighborhood';
+
+    function adOwnerKey() { return (userState.alias || 'me').toLowerCase(); }
+    function loadLocalAds() {
+      try { localAds = JSON.parse(localStorage.getItem(AD_STORAGE_KEY) || '[]'); } catch (e) { localAds = []; }
+      if (!Array.isArray(localAds)) localAds = [];
+    }
+    function saveLocalAds() { try { localStorage.setItem(AD_STORAGE_KEY, JSON.stringify(localAds)); } catch (e) {} }
+    function adDistanceMi(ad) {
+      if (ad.demo) return ad.demoDistanceMi;
+      if (typeof ad.lat !== 'number' || typeof ad.lng !== 'number') return 0;
+      const R = 3958.8, dLat = (ad.lat - userState.lat) * Math.PI / 180, dLng = (ad.lng - userState.lng) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(userState.lat * Math.PI / 180) * Math.cos(ad.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+    function eligibleAds() {
+      const now = Date.now();
+      const real = localAds.filter(ad => ad.status === 'live' && ad.endsAt > now && adDistanceMi(ad) <= (ad.radiusMi || 1));
+      if (real.length) {
+        // Takeover gets priority: it enters the rotation twice.
+        const pool = [];
+        real.forEach(ad => { pool.push(ad); if (ad.tier === 'takeover') pool.push(ad); });
+        return pool;
+      }
+      return AD_DEMO;
+    }
+    function adsHiddenToday() {
+      try { return localStorage.getItem(AD_HIDE_KEY) === new Date().toDateString(); } catch (e) { return false; }
+    }
+    function adBannerHtml(ad, preview) {
+      const dist = adDistanceMi(ad);
+      const distText = dist < 0.1 ? 'Nearby' : dist.toFixed(1) + ' mi';
+      const ratingText = ad.rating ? ' · ' + Number(ad.rating).toFixed(1) + ' ★' : '';
+      const photo = ad.photo
+        ? `<img src="${ad.photo}" alt="" class="ad-banner-photo">`
+        : `<div class="ad-banner-photo ad-banner-photo-fallback" style="background:${ad.gradient || 'linear-gradient(135deg,#6d28d9,#312e81)'}"><span>${ad.emoji || '📣'}</span></div>`;
+      return `<div class="ad-banner">
+        ${photo}
+        <div class="ad-banner-copy">
+          <div class="ad-banner-label">Ad</div>
+          <div class="ad-banner-name">${escapeChatHTML(ad.name || 'Your Business')}</div>
+          <div class="ad-banner-meta">${distText}${ratingText}</div>
+          <div class="ad-banner-offer">${escapeChatHTML(ad.offer || 'Your offer here')}</div>
+          <button type="button" class="ad-banner-cta" ${preview ? '' : `onclick="adCtaTap('${ad.id}')"`}>${escapeChatHTML(ad.cta || 'Order')}</button>
+        </div>
+        ${preview ? '<span class="ad-banner-x ad-banner-x-preview" aria-hidden="true">✕</span>' : '<button type="button" class="ad-banner-x" aria-label="Hide ads" onclick="openHideAdsSheet()">✕</button>'}
+      </div>`;
+    }
+    function renderAdSlot(countView) {
+      const slot = document.getElementById('adSlot');
+      if (!slot) return;
+      if (adsHiddenToday()) { slot.innerHTML = ''; slot.classList.add('hidden'); return; }
+      const pool = eligibleAds();
+      if (!pool.length) { slot.innerHTML = ''; slot.classList.add('hidden'); return; }
+      const ad = pool[adRotationIndex % pool.length];
+      slot.classList.remove('hidden');
+      slot.innerHTML = adBannerHtml(ad, false);
+      if (countView && !ad.demo) { ad.views = (ad.views || 0) + 1; saveLocalAds(); syncAdToSupabase(ad); }
+    }
+    function initAds() {
+      loadLocalAds();
+      renderAdSlot(true);
+      if (adRotationTimer) clearInterval(adRotationTimer);
+      adRotationTimer = setInterval(() => { adRotationIndex++; renderAdSlot(true); }, 8000);
+      fetchAdsFromSupabase();
+    }
+    function adCtaTap(adId) {
+      const pool = eligibleAds();
+      const ad = pool.find(a => a.id === adId) || AD_DEMO.find(a => a.id === adId);
+      if (!ad) return;
+      if (!ad.demo) { ad.taps = (ad.taps || 0) + 1; saveLocalAds(); syncAdToSupabase(ad); }
+      if (ad.cta === 'Call' && ad.phone) { window.location.href = 'tel:' + ad.phone.replace(/[^0-9+]/g, ''); return; }
+      if (ad.cta === 'Directions') { window.open('https://maps.apple.com/?q=' + encodeURIComponent(ad.name + ' ' + (ad.address || '')), '_blank'); return; }
+      if (ad.link) { window.open(ad.link, '_blank'); return; }
+      showToast(ad.name + ': ' + ad.offer, 'info');
+    }
+    function openHideAdsSheet() { document.getElementById('hideAdsSheet').classList.remove('hidden'); }
+    function closeHideAdsSheet() { document.getElementById('hideAdsSheet').classList.add('hidden'); }
+    function hideAdsForToday() {
+      try { localStorage.setItem(AD_HIDE_KEY, new Date().toDateString()); } catch (e) {}
+      closeHideAdsSheet();
+      renderAdSlot(false);
+      showToast('Ads hidden for today', 'info');
+    }
+    function goAdFree() { showToast('Ad-free is coming soon - $2.99/month at launch', 'info'); }
+
+    // ---- Business flow: create -> targeting -> dashboard ----
+    function openAdsModal() {
+      document.getElementById('adsModal').classList.remove('hidden');
+      showAdsView(localAds.some(a => a.owner === adOwnerKey()) ? 'dashboard' : 'create');
+    }
+    function closeAdsModal() { document.getElementById('adsModal').classList.add('hidden'); }
+    function showAdsView(view) {
+      ['create', 'targeting', 'dashboard'].forEach(v => {
+        document.getElementById('adsView-' + v).classList.toggle('hidden', v !== view);
+      });
+      if (view === 'create') updateAdPreview();
+      if (view === 'targeting') renderAdTiers();
+      if (view === 'dashboard') renderAdDashboard();
+    }
+    function adDraft() {
+      return {
+        name: document.getElementById('adNameInput').value.trim(),
+        offer: document.getElementById('adOfferInput').value.trim(),
+        cta: document.getElementById('adCtaSelect').value,
+        phone: document.getElementById('adPhoneInput').value.trim(),
+        link: document.getElementById('adLinkInput').value.trim(),
+        photo: adDraftPhoto, rating: null, demoDistanceMi: 0.2, demo: true
+      };
+    }
+    function updateAdPreview() {
+      const d = adDraft();
+      document.getElementById('adPreview').innerHTML = adBannerHtml(d, true);
+    }
+    function adPhotoChosen(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 800 / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        adDraftPhoto = canvas.toDataURL('image/jpeg', 0.82);
+        URL.revokeObjectURL(img.src);
+        updateAdPreview();
+      };
+      img.src = URL.createObjectURL(file);
+    }
+    function renderAdTiers() {
+      const wrap = document.getElementById('adTierList');
+      wrap.innerHTML = AD_TIERS.map(t => `
+        <button type="button" onclick="selectAdTier('${t.id}')" class="ad-tier ${adSelectedTier === t.id ? 'ad-tier-selected' : ''}">
+          <span class="ad-tier-main"><strong>${t.name}</strong>${t.popular ? ' <span class="ad-tier-popular">POPULAR</span>' : ''}
+          <small>${t.days} day${t.days > 1 ? 's' : ''} · up to ${t.maxRadiusMi} mi · ${t.blurb}</small></span>
+          <span class="ad-tier-price"><s>$${t.regular}</s> $${t.price}</span>
+        </button>`).join('');
+      updateAdReach();
+    }
+    function selectAdTier(id) { adSelectedTier = id; renderAdTiers(); }
+    function updateAdReach() {
+      const radius = Number(document.getElementById('adRadiusSlider').value);
+      document.getElementById('adRadiusLabel').textContent = radius.toFixed(1) + ' mi';
+      const reach = Math.round(120 * radius * radius + 40 * radius);
+      document.getElementById('adReachLabel').textContent = 'Estimated reach: ~' + reach + ' people nearby';
+      const tier = AD_TIERS.find(t => t.id === adSelectedTier);
+      document.getElementById('adPayButton').textContent = 'Pay $' + tier.price + ' & go live';
+    }
+    function publishAd() {
+      const d = adDraft();
+      if (!d.name || !d.offer) { showToast('Add your business name and offer first', 'info'); showAdsView('create'); return; }
+      const tier = AD_TIERS.find(t => t.id === adSelectedTier);
+      const radius = Math.min(Number(document.getElementById('adRadiusSlider').value), tier.maxRadiusMi);
+      const now = Date.now();
+      const ad = {
+        id: 'ad-' + now.toString(36), owner: adOwnerKey(), name: d.name, offer: d.offer, cta: d.cta,
+        phone: d.phone, link: d.link, photo: d.photo, address: userState.address || '',
+        lat: userState.lat, lng: userState.lng, radiusMi: radius, tier: tier.id,
+        status: 'live', views: 0, taps: 0, startsAt: now, endsAt: now + tier.days * 86400000
+      };
+      localAds.push(ad);
+      saveLocalAds();
+      syncAdToSupabase(ad);
+      adRotationIndex = 0;
+      renderAdSlot(false);
+      showToast('Your ad is live (launch test mode - no payment taken)', 'info');
+      showAdsView('dashboard');
+    }
+    function renderAdDashboard() {
+      const mine = localAds.filter(a => a.owner === adOwnerKey());
+      const wrap = document.getElementById('adDashboardList');
+      if (!mine.length) { wrap.innerHTML = '<p class="text-xs text-slate-400">No ads yet. Create your first one.</p>'; return; }
+      const now = Date.now();
+      wrap.innerHTML = mine.map(ad => {
+        const leftMs = Math.max(0, ad.endsAt - now);
+        const totalMs = Math.max(1, ad.endsAt - (ad.startsAt || ad.endsAt - 86400000));
+        const pct = Math.round(100 * leftMs / totalMs);
+        const leftText = leftMs <= 0 ? 'Ended' : leftMs > 86400000 ? Math.ceil(leftMs / 86400000) + ' days left' : Math.ceil(leftMs / 3600000) + ' hours left';
+        const live = ad.status === 'live' && leftMs > 0;
+        return `<div class="ad-dash-card">
+          <div class="flex items-center justify-between mb-2">
+            <strong class="text-sm text-white">${escapeChatHTML(ad.name)}</strong>
+            <span class="ad-live-badge ${live ? '' : 'ad-live-badge-off'}">${live ? 'LIVE' : (leftMs <= 0 ? 'ENDED' : 'PAUSED')}</span>
+          </div>
+          ${adBannerHtml(ad, true)}
+          <div class="ad-dash-stats"><span>${ad.views || 0} views</span><span>${ad.taps || 0} taps</span><span>${leftText}</span></div>
+          <div class="ad-progress"><div style="width:${pct}%"></div></div>
+          <div class="flex gap-2 mt-2">
+            <button type="button" class="ad-dash-btn" onclick="boostAd('${ad.id}')">Boost ad (+1 day)</button>
+            <button type="button" class="ad-dash-btn" onclick="toggleAdPause('${ad.id}')">${ad.status === 'live' ? 'Pause' : 'Resume'}</button>
+            <button type="button" class="ad-dash-btn ad-dash-btn-danger" onclick="deleteAd('${ad.id}')">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function toggleAdPause(id) {
+      const ad = localAds.find(a => a.id === id); if (!ad) return;
+      ad.status = ad.status === 'live' ? 'paused' : 'live';
+      saveLocalAds(); syncAdToSupabase(ad); renderAdDashboard(); renderAdSlot(false);
+    }
+    function boostAd(id) {
+      const ad = localAds.find(a => a.id === id); if (!ad) return;
+      ad.endsAt = Math.max(ad.endsAt, Date.now()) + 86400000;
+      ad.status = 'live';
+      saveLocalAds(); syncAdToSupabase(ad); renderAdDashboard(); renderAdSlot(false);
+      showToast('Boosted - one more day (launch test mode)', 'info');
+    }
+    function deleteAd(id) {
+      localAds = localAds.filter(a => a.id !== id);
+      saveLocalAds(); renderAdDashboard(); renderAdSlot(false);
+    }
+    // ---- Supabase sync (optional table; silent when absent) ----
+    async function syncAdToSupabase(ad) {
+      try {
+        if (!supabaseClient || ad.demo) return;
+        await supabaseClient.from('local_ads').upsert({
+          id: ad.id, owner: ad.owner, name: ad.name, offer: ad.offer, cta: ad.cta,
+          phone: ad.phone || '', link: ad.link || '', photo: ad.photo || '', address: ad.address || '',
+          lat: ad.lat, lng: ad.lng, radius_mi: ad.radiusMi, tier: ad.tier, status: ad.status,
+          views: ad.views || 0, taps: ad.taps || 0,
+          starts_at: new Date(ad.startsAt || Date.now()).toISOString(), ends_at: new Date(ad.endsAt).toISOString()
+        });
+      } catch (e) { /* local copy remains the fallback */ }
+    }
+    async function fetchAdsFromSupabase() {
+      try {
+        if (!supabaseClient) return;
+        const { data, error } = await supabaseClient.from('local_ads').select('*').eq('status', 'live').gt('ends_at', new Date().toISOString()).limit(50);
+        if (error || !Array.isArray(data)) return;
+        data.forEach(row => {
+          if (localAds.some(a => a.id === row.id)) return;
+          localAds.push({
+            id: row.id, owner: row.owner, name: row.name, offer: row.offer, cta: row.cta,
+            phone: row.phone, link: row.link, photo: row.photo, address: row.address,
+            lat: row.lat, lng: row.lng, radiusMi: row.radius_mi, tier: row.tier, status: row.status,
+            views: row.views, taps: row.taps,
+            startsAt: new Date(row.starts_at).getTime(), endsAt: new Date(row.ends_at).getTime()
+          });
+        });
+        saveLocalAds();
+        renderAdSlot(false);
+      } catch (e) { /* table may not exist yet */ }
+    }
+
+    initAds(); // V11.60
 
     // V11.15 (#4): the expiry loop's handle is stored so sign-out can stop
     // it; previously it ran forever, even on a signed-out session.
