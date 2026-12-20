@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.56 Icons Stay At Every Zoom + Rainbow Outline Admin Illustration]</title>
+  <title>LocaL - Proximity Social Network [V11.57 Gradient Map - Giant Sheet Removed]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -175,6 +175,12 @@
       inset: 0;
       z-index: 0;
       pointer-events: none;
+      /* V11.57: the gradient simulates the zoom. The render loop writes
+         --zoom-scale here too, and the layer scales gently against it -
+         zooming out spreads the gradient (pulling back), zooming in
+         tightens it. Screen-size layer, painted once, transform-only. */
+      transform: scale(calc(1.30 - var(--zoom-scale, 1) * 0.30));
+      transform-origin: center center;
     }
     /* V11.52: the radar ring group lives in SCREEN space, in a fixed
        overlay between the background (z-0) and the map canvas (z-2).
@@ -695,7 +701,15 @@
   <div id="tapPulseContainer" class="fixed inset-0 pointer-events-none z-[99999999] overflow-hidden"></div>
 
   <!-- Map Canvas -->
-  <div id="mapCanvas" class="absolute -inset-[300%] overflow-hidden scale-100 origin-center">
+  <!-- V11.57: no giant map sheet. #mapCanvas is a screen-size gesture
+       layer (was -inset-[300%], 2730x5908px on a phone - a ~145MP layer
+       bound at retina density and the leading zoom-out crash suspect).
+       Peer nodes inside it are positioned by pixel offset from centre
+       and overflow visibly, exactly as the ring already did in its
+       screen-space overlay (V11.52) - so nothing can clip at 7+ miles
+       either. The gradient background simulates the zoom (see
+       #mapBackground). -->
+  <div id="mapCanvas" class="fixed inset-0 overflow-visible scale-100 origin-center">
     
     <div id="radarCenter" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none origin-center z-0">
       <div class="w-[210px] h-[210px] rounded-full absolute -translate-x-1/2 -translate-y-1/2 shadow-[0_0_20px_rgba(56,189,248,0.2)] hairline-ring pointer-events-none" style="border-style: solid; border-color: var(--radar-line-color);"></div>
@@ -3703,6 +3717,7 @@
         if (zoomVarValue !== null) {
           mapCanvas.style.setProperty('--zoom-scale', zoomVarValue.toFixed(4));
           if (radarPanZoom) radarPanZoom.style.setProperty('--zoom-scale', zoomVarValue.toFixed(4)); // V11.52: the ring's labels/borders consume the same variable, now from the overlay
+          const bgEl = document.getElementById('mapBackground'); if (bgEl) bgEl.style.setProperty('--zoom-scale', zoomVarValue.toFixed(4)); // V11.57: gradient zoom simulation
           lastZoomVarWritten = zoomVarValue;
         }
         // V11.55: the loop tracks the bubble cap as a MODE -
@@ -4218,17 +4233,12 @@
             candidateY = -Math.cos(bearingRad) * pixelDistanceFromCenter + Math.sin(angle) * radius;
           }
           placedNodes.push({ x: candidateX, y: candidateY });
-          // V11.4: convert pixel offsets using the container's real size.
-          // The old formula divided by half of a hardcoded 5625, doubling
-          // every peer's distance from centre (by a different factor on
-          // every screen size).
-          const nodesEl = document.getElementById('nodesContainer');
-          const mapCanvasWidth = (nodesEl && nodesEl.clientWidth) || 5625;
-          const mapCanvasHeight = (nodesEl && nodesEl.clientHeight) || 5625;
-          let leftPercent = 50 + (candidateX / mapCanvasWidth) * 100;
-          let topPercent = 50 + (candidateY / mapCanvasHeight) * 100;
-
-          updatePeerNodeOnMapObject(peer, leftPercent, topPercent);
+          // V11.57: pass the centre pixel offsets straight through. The
+          // old code converted them to percentages of the giant sheet
+          // (V11.4 fixed that conversion's container size); with the
+          // sheet gone, calc(50% + Xpx) in a screen-size container
+          // lands every node in exactly the same place.
+          updatePeerNodeOnMapObject(peer, candidateX, candidateY);
         }
       });
       refreshAllNodeVisibilities(options);
@@ -6275,7 +6285,7 @@
       try { localStorage.setItem(STORAGE_BEACON_KEY, JSON.stringify(payload)); } catch(e) {}
     }
 
-    function updatePeerNodeOnMapObject(peer, leftPercent, topPercent) {
+    function updatePeerNodeOnMapObject(peer, offsetXpx, offsetYpx) { // V11.57: pixel offsets from centre
       const container = document.getElementById('nodesContainer');
       let peerKey = 'node-' + peer.peerId.replace(/[^a-zA-Z0-9]/g, '-');
       let nodeElem = document.getElementById(peerKey);
@@ -6287,8 +6297,8 @@
         container.appendChild(nodeElem);
       }
 
-      nodeElem.style.left = `${leftPercent}%`;
-      nodeElem.style.top = `${topPercent}%`;
+      nodeElem.style.left = `calc(50% + ${offsetXpx}px)`; // V11.57
+      nodeElem.style.top = `calc(50% + ${offsetYpx}px)`;
 
       const peerIsAdmin = isAdminPeer(peer);
       const isEnabled = peer.enabled !== false;
