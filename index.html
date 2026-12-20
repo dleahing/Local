@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.68 Private Photo + Friends Always Visible]</title>
+  <title>LocaL - Proximity Social Network [V11.69 Offline Friend Photo]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1919,7 +1919,7 @@
         const snapshot = {};
         Object.keys(globalActiveDirectory).forEach(id => {
           const peer = globalActiveDirectory[id];
-          if (peer.question && peer.createdAt && (Date.now() - peer.createdAt <= BUBBLE_LIFETIME_MS)) {
+          if ((peer.question && peer.createdAt && (Date.now() - peer.createdAt <= BUBBLE_LIFETIME_MS)) || friendPeerIds.has(id)) { // V11.69: friends snapshot even without a live bubble, so their icon/photo survives offline
             snapshot[id] = { question: peer.question, createdAt: peer.createdAt, rawSender: peer.rawSender || null, isAdmin: isAdminPeer(peer), accountType: peer.accountType || 'personal', category: peer.category || 'store', lat: (typeof peer.lat === 'number' ? peer.lat : null), lng: (typeof peer.lng === 'number' ? peer.lng : null), hideMyName: !!peer.hideMyName, isBot: !!peer.isBot, hours: peer.hours || '', address: peer.address || '', businessInfo: peer.businessInfo || '', interestFilter: peer.interestFilter || 'none', avatarPhoto: peer.avatarPhoto || '' }; // V11.6: keep the peer's identity so a restored bubble is not rebuilt as a nameless 'Offline Peer' duplicate
           }
         });
@@ -1973,7 +1973,7 @@
                   businessInfo: cachedData.businessInfo || '',
                   interestFilter: cachedData.interestFilter || 'none',
                   hideMyName: !!cachedData.hideMyName,
-                  avatarPhoto: safeAvatarPhoto(cachedData.avatarPhoto),
+                  avatarPhoto: safeAvatarPhoto(cachedData.avatarPhoto) || knownPeerPhoto(id),
                   question: cachedData.question,
                   createdAt: parsedCreated,
                   isBot: !!cachedData.isBot,
@@ -5271,6 +5271,7 @@
               hours: p.hours,
               interestFilter: p.interest_filter || 'none',
               hideMyName: p.hide_my_name || false,
+              avatarPhoto: safeAvatarPhoto(p.avatar_photo) || existingPeer?.avatarPhoto || knownPeerPhoto(p.id),
               question: topicDecision.question,
               createdAt: topicDecision.createdAt,
               persistentTopic: false,
@@ -5753,12 +5754,14 @@
       const resolvedQuestion = newQuestionText !== undefined ? newQuestionText : globalActiveDirectory[data.peerId].question;
       const resolvedCreatedAt = resolvedQuestion ? (incomingTs || globalActiveDirectory[data.peerId].createdAt || Date.now()) : null;
 
+      rememberPeerPhoto(data.peerId, data.avatarPhoto); // V11.69
       globalActiveDirectory[data.peerId] = {
         ...globalActiveDirectory[data.peerId],
         rawSender: data.sender, peerId: data.peerId, lat: data.lat, lng: data.lng,
         distance, bubbleColor: data.bubbleColor || 'violet', accountType: data.accountType || 'personal',
         category: data.category || 'store', openTime: data.openTime || '09:00', closeTime: data.closeTime || '21:00',
-        hours: calculatedHours, address: data.address || '', businessInfo: data.businessInfo || '', interestFilter: data.interestFilter || 'none', hideMyName: data.hideMyName || false, avatarPhoto: safeAvatarPhoto(data.avatarPhoto), // V11.63, guarded V11.65
+        hours: calculatedHours, address: data.address || '', businessInfo: data.businessInfo || '', interestFilter: data.interestFilter || 'none', hideMyName: data.hideMyName || false, avatarPhoto: safeAvatarPhoto(data.avatarPhoto) || knownPeerPhoto(data.peerId), // V11.63, guarded V11.65, cached V11.69
+        _rememberPhoto: rememberPeerPhoto(data.peerId, data.avatarPhoto),
         lastSeen: Date.now(),
         question: resolvedQuestion,
         createdAt: resolvedCreatedAt,
@@ -7001,6 +7004,7 @@
         savePersistentData();
         refreshAvatarPhotoPreview();
         announcePresence();
+        syncOwnAvatarPhotoToProfile();
         showToast('Your icon photo is set', 'check-circle');
       };
       img.onerror = () => { // V11.65: e.g. an image format this browser cannot decode
@@ -7014,9 +7018,31 @@
       savePersistentData();
       refreshAvatarPhotoPreview();
       announcePresence();
+      syncOwnAvatarPhotoToProfile();
       showToast('Icon photo removed', 'info');
     }
     refreshAvatarPhotoPreview();
+
+    // ================= V11.69: durable peer-photo cache =================
+    // A photo used to exist only inside the live presence broadcast.
+    // Every photo seen is now kept on-device, and synced to the
+    // profiles table, so friends show their photo while offline.
+    const PEER_PHOTOS_KEY = 'local_peer_photos_v1';
+    let peerPhotoCache = {};
+    try { peerPhotoCache = JSON.parse(localStorage.getItem(PEER_PHOTOS_KEY) || '{}') || {}; } catch(e) { peerPhotoCache = {}; }
+    function rememberPeerPhoto(peerId, photo) {
+      const safe = safeAvatarPhoto(photo);
+      if (!peerId || !safe || peerPhotoCache[peerId] === safe) return;
+      peerPhotoCache[peerId] = safe;
+      try { localStorage.setItem(PEER_PHOTOS_KEY, JSON.stringify(peerPhotoCache)); } catch(e) {}
+    }
+    function knownPeerPhoto(peerId) {
+      return safeAvatarPhoto(peerPhotoCache[peerId]) || '';
+    }
+    async function syncOwnAvatarPhotoToProfile() {
+      if (!supabaseClient || !currentAuthUser) return;
+      try { await dbUpdateById('profiles', { avatar_photo: userState.avatarPhoto || null }, currentAuthUser.id); } catch(e) {}
+    }
     applyLeftChatListVisibility(); // V11.62: pinned chats start showing, so map bubbles start hidden
 
     // ================= V11.61: Tips =================
