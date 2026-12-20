@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.64 Thinner Icon Borders + Yellow Main Icon]</title>
+  <title>LocaL - Proximity Social Network [V11.66 Minimalist Default + Topic Box Cleanup]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -276,6 +276,9 @@
        and stays. Side lists and the directory are unaffected. */
     html.range-icons-off #nodesContainer .node-item .node-icon-tap,
     html.range-icons-off #nodesContainer .node-item .peer-name-label { display: none !important; }
+    /* V11.66 (Shane): friends' icons stay when zoomed out (at the
+       50% minimum size); only non-friends hide at 10+ miles. */
+    html.range-icons-off #nodesContainer .node-item.is-friend .node-icon-tap { display: flex !important; }
     /* V11.54 (per Shane): icon NAMES hide earlier than the icons -
        at a 5+ mile radius (html.range-names-off, toggled in
        updateRadius via rangeNamesHidden); the icons themselves
@@ -597,8 +600,10 @@
       z-index: 999999 !important;
     }
 
-    #userAvatarNode {
-      z-index: 99999999 !important;
+    /* V11.66 (Shane): the main user's icon and chat bubble sit above
+       everyone else's, so they are never hidden behind other nodes. */
+    #nodesContainer #userAvatarNode {
+      z-index: 999999999 !important;
       pointer-events: auto !important;
     }
 
@@ -880,6 +885,7 @@
         <span class="text-xs font-bold text-slate-900 leading-tight">Loca<span class="text-sky-400">L</span> <span id="adminBadgeTag" class="hidden text-[9px] bg-amber-500 text-slate-950 px-1.5 py-0.2 rounded font-extrabold uppercase">ADMIN</span></span>
         <span id="activeUserCount" class="text-[9px] text-emerald-950 font-semibold">1 Active Users</span>
       </div>
+      <button type="button" onclick="event.stopPropagation(); openTipSheet('makers')" title="Tip the makers of LocaL" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 border border-violet-500/40 text-violet-900 text-[10px] font-bold active:scale-95 transition-all">💛 Tip LocaL</button>
     </div>
 
     <div class="flex items-center gap-2 pointer-events-auto">
@@ -1460,7 +1466,7 @@
   <div id="chatBackdrop" onclick="playAudioEffect('click'); closeChatDrawer()" class="hidden fixed inset-0 z-[9999998] bg-slate-900/40 backdrop-blur-sm transition-opacity"></div>
   <div id="chatDrawer" class="hidden fixed inset-0 z-[99999999] w-full h-[100dvh] glass-drawer-top p-5 flex flex-col transition-all pointer-events-auto" style="padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom));">
     
-    <div class="flex items-center justify-between pb-3.5 mb-2 border-b border-white/40 flex-shrink-0">
+    <div id="chatHeaderRow" class="flex items-center justify-between pb-3.5 mb-2 border-b border-white/40 flex-shrink-0">
       <div class="flex items-center gap-3">
         <div id="chatTargetAvatar" class="w-9 h-9 rounded-full font-medium text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden">
           <div class="bubble-glare"></div>
@@ -1477,7 +1483,6 @@
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
         </button>
         <button onclick="openTipSheet('creator')" title="Tip the creator of this chat" class="px-2.5 py-1.5 rounded-xl bg-amber-400/25 border border-amber-500/50 text-amber-900 text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95">💛 Tip</button>
-        <button onclick="openTipSheet('makers')" title="Tip the makers of LocaL" class="px-2.5 py-1.5 rounded-xl bg-violet-500/15 border border-violet-500/40 text-violet-900 text-[10px] font-bold flex items-center gap-1 transition-all active:scale-95">Tip LocaL</button>
         <button onclick="playAudioEffect('click'); closeChatDrawer()" class="p-2 rounded-full glass-card hover:bg-white/80 text-slate-700 transition-all shadow-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
     </div>
@@ -1489,9 +1494,14 @@
          row - the same visibility the two separate sections had before. -->
     <div id="mainTopicContainer" class="hidden relative overflow-hidden my-2 p-3 rounded-2xl bg-white/70 backdrop-blur-xl border border-white/80 shadow-md flex-shrink-0">
       <div id="mainTopicRow" class="flex items-start gap-2.5">
-        <i data-lucide="pin" class="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5"></i>
-        <div>
+        <div id="topicCreatorAvatar" class="w-9 h-9 rounded-full flex items-center justify-center shadow-md bubble-node overflow-hidden flex-shrink-0"></div>
+        <div class="flex-1 min-w-0">
           <p id="mainTopicText" class="text-base font-bold text-slate-900 leading-snug"></p>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button onclick="openTipSheet('creator')" title="Tip the creator of this chat" class="px-2.5 py-1.5 rounded-xl bg-amber-400/25 border border-amber-500/50 text-amber-900 text-[10px] font-bold active:scale-95 transition-all">💛 Tip</button>
+          <button id="topicDeleteBtn" onclick="ownerDeleteEntireChatRoom()" title="Delete Entire Chat Room" class="hidden px-2.5 py-1.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-700 text-[10px] font-bold items-center gap-1 active:scale-95 transition-all">Delete</button>
+          <button onclick="playAudioEffect('click'); closeChatDrawer()" title="Close chat" class="p-2 rounded-full glass-card hover:bg-white/80 text-slate-700 transition-all shadow-sm"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>
       <div id="chatExpiryRow" class="flex items-center justify-between gap-2 mt-2 px-2 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-950 text-[7.2px] font-semibold">
@@ -1709,7 +1719,7 @@
       bubbleColor: 'blue',
       radarStyle: 'futuristic',
       radarColor: 'cyan',
-      bgMode: 'aurora',
+      bgMode: 'minimal', // V11.66 (Shane): Clean Minimalist is the main default background
       locationPrecision: 'show',
       ghostMode: false,
       hideMyName: false,
@@ -4801,9 +4811,20 @@
       return { bg: UPGRADED_PERSONAL_ICON_BG, borderClass: UPGRADED_PERSONAL_ICON_BORDER, shadowStyle: UPGRADED_PERSONAL_ICON_SHADOW };
     }
 
+    // V11.65: a peer's avatarPhoto is untrusted input from the presence
+    // broadcast. Accept only a strict base64 image data URL (what the
+    // Settings upload produces), length-capped, so a crafted value can
+    // never break out of the <img src="..."> attribute into script.
+    function safeImageDataUrl(value, maxLen) {
+      if (typeof value !== 'string' || value.length > maxLen) return '';
+      return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : '';
+    }
+    function safeAvatarPhoto(value) { return safeImageDataUrl(value, 120000); }
+
     function renderNodeIconContent(accountType, category, isBot = false, avatarPhoto = '') {
       // V11.63: a user's photo fills their icon when they set one.
-      if (avatarPhoto) return `<img src="${avatarPhoto}" alt="" class="w-full h-full object-cover" style="border-radius: inherit;">`;
+      const safePhoto = safeAvatarPhoto(avatarPhoto); // V11.65
+      if (safePhoto) return `<img src="${safePhoto}" alt="" class="w-full h-full object-cover" style="border-radius: inherit;">`;
       const isBiz = accountType === 'business';
       if (!isBiz && isBot) return `<div class="bubble-glare"></div><i data-lucide="bot" class="w-5.5 h-5.5 text-cyan-300 drop-shadow-[0_2px_6px_rgba(34,211,238,0.65)] z-10" stroke-width="2.5"></i>`; // V11.59: cyan glyph on the indigo squircle
       if (!isBiz) return `<div class="bubble-glare"></div><i data-lucide="user" class="w-5.5 h-5.5 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)] z-10" stroke-width="2.5"></i>`;
@@ -5733,7 +5754,7 @@
         rawSender: data.sender, peerId: data.peerId, lat: data.lat, lng: data.lng,
         distance, bubbleColor: data.bubbleColor || 'violet', accountType: data.accountType || 'personal',
         category: data.category || 'store', openTime: data.openTime || '09:00', closeTime: data.closeTime || '21:00',
-        hours: calculatedHours, address: data.address || '', businessInfo: data.businessInfo || '', interestFilter: data.interestFilter || 'none', hideMyName: data.hideMyName || false, avatarPhoto: data.avatarPhoto || '', // V11.63
+        hours: calculatedHours, address: data.address || '', businessInfo: data.businessInfo || '', interestFilter: data.interestFilter || 'none', hideMyName: data.hideMyName || false, avatarPhoto: safeAvatarPhoto(data.avatarPhoto), // V11.63, guarded V11.65
         lastSeen: Date.now(),
         question: resolvedQuestion,
         createdAt: resolvedCreatedAt,
@@ -6036,7 +6057,7 @@
           isAdmin: isUserAdmin,
           isMainUser: !isUserAdmin,
           isFriend: false,
-          isBot: false,
+          isBot: false, avatarPhoto: userState.avatarPhoto || '',
           hasUnread: unreadRoomIds.has('room-you')
         };
         if (isUserAdmin) adminList.push(item);
@@ -6069,7 +6090,7 @@
             isAdmin: peerIsAdmin,
             isMainUser: false,
             isFriend,
-            hasUnread: unreadRoomIds.has(roomId)
+            hasUnread: unreadRoomIds.has(roomId), avatarPhoto: peer.avatarPhoto || ''
           };
 
           if (peerIsAdmin) adminList.push(item);
@@ -6159,7 +6180,7 @@
             <div onclick="${onClickJs}" class="admin-rainbow-border-wrap cursor-pointer max-w-[240px] hover:scale-105 transition-all ${jiggleClass}">
               <div class="admin-rainbow-inner px-3 py-2.5 rounded-[15px] shadow-xl flex items-center gap-2.5">
                 <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="w-7.5 h-7.5 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(item.accountType, item.category, item.isBot).borderClass}" style="background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: 50%;">
-                  ${renderNodeIconContent(item.accountType, item.category, item.isBot)}
+                  ${renderNodeIconContent(item.accountType, item.category, item.isBot, item.avatarPhoto || '')}
                 </div>
                 <div class="min-w-0 flex-1">
                   ${item.isMainUser ? '' : `<div class="flex items-center justify-between text-[9px] font-mono uppercase"><span class="truncate ${isBiz ? nameColorClass : 'text-amber-400 font-bold'}">${escapeChatHTML(item.name)}</span></div>`}
@@ -6172,8 +6193,8 @@
           const cardOutline = item.isDm ? 'border-[2px] border-sky-400 shadow-[0_0_20px_rgba(56,189,248,0.6)]' : (item.isMainUser ? 'border-[2px] border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.6)]' : 'border border-white/40 shadow-xl'); // V11.27 (Shane): private threads take over the sky border; group chats (friends + regular) lose the coloured border - plain now. Your own bubble keeps its amber.
           container.innerHTML += `
             <div onclick="${onClickJs}" class="glass-card px-3 py-2.5 rounded-2xl shadow-xl flex items-center gap-2.5 ${cardOutline} ${jiggleClass} cursor-pointer hover:scale-105 transition-all max-w-[240px]">
-              <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="w-7.5 h-7.5 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer ${getNodeIconVisual(item.accountType, item.category, item.isBot).borderClass}" style="background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: 50%;">
-                ${renderNodeIconContent(item.accountType, item.category, item.isBot)}
+              <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')" class="w-7.5 h-7.5 rounded-full flex items-center justify-center font-bold text-xs flex-shrink-0 bubble-node overflow-hidden cursor-pointer" style="background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: ${getNodeIconVisual(item.accountType, item.category, item.isBot).radius || '50%'}; border: 1.5px solid ${item.isMainUser ? '#facc15' : (item.isFriend ? '#38bdf8' : '#ffffff')};">
+                ${renderNodeIconContent(item.accountType, item.category, item.isBot, item.avatarPhoto || '')}
               </div>
               <div class="min-w-0 flex-1">
                 ${item.isMainUser ? '' : `<div class="flex items-center justify-between"><span class="text-[9px] uppercase truncate ${nameColorClass}">${escapeChatHTML(item.name)}</span></div>`}
@@ -6368,7 +6389,7 @@
           question: hasSelfTopic ? activeTopicState.text : '',
           peerId: 'you', roomId: 'room-you', accountType: userState.type,
           category: userState.category, hours: userState.hours, hideMyName: userState.hideMyName,
-          createdAt: activeTopicState.createdAt, isAdmin: isUserAdmin, isMainUser: !isUserAdmin, isFriend: false, isBot: false, address: userState.address || '', businessInfo: userState.type === 'business' ? (userState.businessInfo || '') : '',
+          createdAt: activeTopicState.createdAt, isAdmin: isUserAdmin, isMainUser: !isUserAdmin, isFriend: false, isBot: false, avatarPhoto: userState.avatarPhoto || '', address: userState.address || '', businessInfo: userState.type === 'business' ? (userState.businessInfo || '') : '',
           hasUnread: unreadRoomIds.has('room-you')
         };
         if (isUserAdmin) adminBubbles.push(item);
@@ -6452,7 +6473,7 @@
           <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/50 border border-white/70 shadow-sm hover:bg-white/85 transition-all cursor-pointer ${b.isParticipated ? 'opacity-70' : ''} ${b.isDm && b.hasUnread ? 'animate-jiggle-continuous' : ''}" onclick="${onClickJs}">
             ${b.isAdmin ? '<div class="admin-rainbow-icon-wrap">' : ''}
             <div onclick="event.stopPropagation(); openPeerActions('${escapeJsArg(b.peerId)}')" class="w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-xl flex-shrink-0 overflow-hidden cursor-pointer ${getNodeIconVisual(b.accountType, b.category, b.isBot).borderClass}" style="background: ${getNodeIconVisual(b.accountType, b.category, b.isBot).bg}; border-radius: 50%;">
-              ${renderNodeIconContent(b.accountType, b.category, b.isBot)}
+              ${renderNodeIconContent(b.accountType, b.category, b.isBot, b.avatarPhoto || '')}
             </div>
             ${b.isAdmin ? '</div>' : ''}
             <div class="flex-1 min-w-0">
@@ -6469,7 +6490,7 @@
           <div class=\"flex items-center gap-3 p-3 rounded-2xl bg-white/50 border border-white/70 shadow-sm hover:bg-white/85 transition-all cursor-pointer animate-jiggle-continuous\" onclick=\"${onClickJs}\">
             ${item.isAdmin ? '<div class=\"admin-rainbow-icon-wrap\">' : ''}
             <div onclick=\"event.stopPropagation(); openPeerActions('${escapeJsArg(item.peerId)}')\" class=\"w-10 h-10 rounded-full bubble-node font-bold flex items-center justify-center shadow-xl flex-shrink-0 overflow-hidden cursor-pointer ${getNodeIconVisual(item.accountType, item.category, item.isBot).borderClass}\" style=\"background: ${getNodeIconVisual(item.accountType, item.category, item.isBot).bg}; border-radius: 50%;\">
-              ${renderNodeIconContent(item.accountType, item.category, item.isBot)}
+              ${renderNodeIconContent(item.accountType, item.category, item.isBot, item.avatarPhoto || '')}
             </div>
             ${item.isAdmin ? '</div>' : ''}
             <div class=\"flex-1 min-w-0\">
@@ -6567,7 +6588,7 @@
     function iconScaleForZoom(zoomScale) {
       const z = Number(zoomScale);
       if (!Number.isFinite(z) || z >= 1) return 1;
-      return Math.max(0.15, Math.sqrt(Math.max(0, z)));
+      return Math.max(0.5, Math.sqrt(Math.max(0, z))); // V11.66 (Shane): zoom-out minimum is 50% of original size
     }
     function positionAllNodesScreenSpace() {
       const container = document.getElementById('nodesContainer');
@@ -6635,12 +6656,13 @@
       const onIconClickJs = `playAudioEffect('chime'); openPeerActions('${escapeJsArg(peer.peerId)}')`; // V11.20: icon tap offers Bubble Chat / Private Message
 
       const capModeSig = (() => { const c = capForPeer(peer.peerId, userState.radius, currentZoomScale); return c === 0 ? 'chip' : (Number.isFinite(c) ? 'compact' : 'full'); })(); // V11.55: the card's cap form rides in the render signature - without it the sig gate keeps a stale form (full/compact/chip) until an unrelated field changes, so cap crossings and tap-reveal restores would never rebuild the card
-      const renderSig = [peer.question || '', peer.createdAt || '', peer.accountType || '', peer.category || '', peer.isBot ? 'bot' : '', isFriend ? 'friend' : '', peer.avatarPhoto ? 'photo' + peer.avatarPhoto.length : '', peer.isOffline ? 'off' : '', peerIsAdmin ? 'admin' : '', hasUnread ? 'unread' : '', peer.hours || '', peer.address || '', peer.businessInfo || '', peer.rawSender || '', peer.hideMyName ? 'anon' : '', userState.interestFilter || '', unlimitedRadarActive ? 'unlim' : '', currentLayoutMode === 'right' ? 'listR' : 'map', peer.distance != null ? Math.round(peer.distance / 50) : '', (localChatCache[roomId] || []).length, peer.peerId === WELCOME_GUIDE_PEER_ID ? (welcomeGuideOpened ? 'wg-open' : 'wg-new') : '', capModeSig].join('|'); // V11.13: layout mode in the signature so bubbles hide/show with the right list
+      const renderSig = [peer.question || '', peer.createdAt || '', peer.accountType || '', peer.category || '', peer.isBot ? 'bot' : '', isFriend ? 'friend' : '', peer.avatarPhoto ? 'photo' + peer.avatarPhoto.length + ':' + peer.avatarPhoto.slice(-24) : '', peer.isOffline ? 'off' : '', peerIsAdmin ? 'admin' : '', hasUnread ? 'unread' : '', peer.hours || '', peer.address || '', peer.businessInfo || '', peer.rawSender || '', peer.hideMyName ? 'anon' : '', userState.interestFilter || '', unlimitedRadarActive ? 'unlim' : '', currentLayoutMode === 'right' ? 'listR' : 'map', peer.distance != null ? Math.round(peer.distance / 50) : '', (localChatCache[roomId] || []).length, peer.peerId === WELCOME_GUIDE_PEER_ID ? (welcomeGuideOpened ? 'wg-open' : 'wg-new') : '', capModeSig].join('|'); // V11.13: layout mode in the signature so bubbles hide/show with the right list
       if (nodeElem.dataset.renderSig === renderSig && nodeElem.innerHTML) {
         return;
       }
       nodeElem.dataset.renderSig = renderSig;
       nodeElem.dataset.peerId = peer.peerId; // V11.25: declutter pass lookup
+      nodeElem.classList.toggle('is-friend', isFriend); // V11.66: friends' icons stay visible zoomed out
       nodeElem.innerHTML = `
         <div class="relative flex flex-col items-center group scale-compensator pointer-events-none z-[99999999]">
           <div class="peer-sonar-ring absolute top-1/2 left-1/2 w-10 h-10 rounded-full border-2 border-purple-400 animate-peer-sonar pointer-events-none z-0 shadow-[0_0_25px_rgba(168,85,247,0.85)]" style="border-radius: 50%; border-width: 1px; display: ${showSonarRipple ? 'block' : 'none'};"></div>
@@ -6727,8 +6749,9 @@
       const dist = adDistanceMi(ad);
       const distText = dist < 0.1 ? 'Nearby' : dist.toFixed(1) + ' mi';
       const ratingText = ad.rating ? ' · ' + Number(ad.rating).toFixed(1) + ' ★' : '';
-      const photo = ad.photo
-        ? `<img src="${ad.photo}" alt="" class="ad-banner-photo">`
+      const safeAdPhoto = safeImageDataUrl(ad.photo, 600000); // V11.65
+      const photo = safeAdPhoto
+        ? `<img src="${safeAdPhoto}" alt="" class="ad-banner-photo">`
         : `<div class="ad-banner-photo ad-banner-photo-fallback" style="background:${ad.gradient || 'linear-gradient(135deg,#6d28d9,#312e81)'}"><span>${ad.emoji || '📣'}</span></div>`;
       return `<div class="ad-banner">
         ${photo}
@@ -6942,13 +6965,19 @@
 
     // ================= V11.63: Photo user icon =================
     function refreshAvatarPhotoPreview() {
+      const safePhoto = safeAvatarPhoto(userState.avatarPhoto); // V11.65
       const prev = document.getElementById('avatarPhotoPreview');
-      if (prev) prev.innerHTML = userState.avatarPhoto
-        ? `<img src="${userState.avatarPhoto}" alt="" class="w-full h-full object-cover">`
+      if (prev) prev.innerHTML = safePhoto
+        ? `<img src="${safePhoto}" alt="" class="w-full h-full object-cover">`
         : '<span>📷</span>';
       const circle = document.getElementById('userAvatarCircle');
-      if (circle && userState.avatarPhoto) {
-        circle.innerHTML = `<img src="${userState.avatarPhoto}" alt="" class="w-full h-full object-cover" style="border-radius: 50%;">`;
+      if (circle) {
+        // V11.65: write the circle both ways - removing the photo must
+        // restore the default icon immediately, not at next reload.
+        circle.innerHTML = safePhoto
+          ? `<img src="${safePhoto}" alt="" class="w-full h-full object-cover" style="border-radius: 50%;">`
+          : renderNodeIconContent(userState.type, userState.category, false, '');
+        if (!safePhoto) { try { lucide.createIcons(); } catch (e) { /* icons retry on next render */ } }
       }
     }
     function avatarPhotoChosen(input) {
@@ -6968,6 +6997,10 @@
         refreshAvatarPhotoPreview();
         announcePresence();
         showToast('Your icon photo is set', 'check-circle');
+      };
+      img.onerror = () => { // V11.65: e.g. an image format this browser cannot decode
+        URL.revokeObjectURL(img.src);
+        showToast('Could not read that image - try a JPG or PNG', 'alert-circle');
       };
       img.src = URL.createObjectURL(file);
     }
@@ -7960,9 +7993,20 @@
       const targetIsBot = !isSelf && !!(globalActiveDirectory[peerId] && globalActiveDirectory[peerId].isBot);
       const avatarVisual = getNodeIconVisual(accountType, category, targetIsBot);
       const avatarEl = document.getElementById('chatTargetAvatar');
-      avatarEl.className = `w-9 h-9 rounded-full font-medium text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden ${avatarVisual.borderClass}`;
+      avatarEl.className = `w-9 h-9 rounded-full font-medium text-xs flex items-center justify-center shadow-md bubble-node overflow-hidden`;
       avatarEl.style.background = avatarVisual.bg;
-      avatarEl.innerHTML = renderNodeIconContent(accountType, category, targetIsBot);
+      avatarEl.style.borderRadius = avatarVisual.radius || '50%';
+      avatarEl.style.border = '1.5px solid ' + (isSelf ? '#facc15' : (friendPeerIds.has(peerId) ? '#38bdf8' : '#ffffff')); // V11.66 outline rule
+      // V11.66: the creator's icon/photo in their chat - yours included.
+      const creatorPhoto = isSelf ? (userState.avatarPhoto || '') : (globalActiveDirectory[peerId]?.avatarPhoto || '');
+      avatarEl.innerHTML = renderNodeIconContent(accountType, category, targetIsBot, creatorPhoto);
+      const topicAvatarEl = document.getElementById('topicCreatorAvatar');
+      if (topicAvatarEl) {
+        topicAvatarEl.style.background = avatarVisual.bg;
+        topicAvatarEl.style.borderRadius = avatarVisual.radius || '50%';
+        topicAvatarEl.style.border = avatarEl.style.border;
+        topicAvatarEl.innerHTML = renderNodeIconContent(accountType, category, targetIsBot, creatorPhoto);
+      }
       // V11.39: tapping the person's avatar in the chat header opens
       // their private-message / friend box, like everywhere else.
       const canOpenPeerBox = !isSelf && peerId && peerId !== 'you';
@@ -7983,6 +8027,16 @@
       const topicRow = document.getElementById('mainTopicRow');
       if (topicRow) topicRow.classList.toggle('hidden', !hasTopic);
       document.getElementById('mainTopicContainer').classList.toggle('hidden', isDm);
+      // V11.66 (Shane): clean top - bubble chats keep only the topic
+      // box (creator icon, tip, delete, close live there); the old
+      // header row shows only for private chats, which have no topic box.
+      const headerRow = document.getElementById('chatHeaderRow');
+      if (headerRow) headerRow.classList.toggle('hidden', !isDm);
+      const topicDeleteBtn = document.getElementById('topicDeleteBtn');
+      if (topicDeleteBtn) {
+        topicDeleteBtn.classList.toggle('hidden', !isOwner);
+        topicDeleteBtn.classList.toggle('flex', isOwner);
+      }
 
       document.getElementById('actionDockContainer').classList.add('hidden');
       document.getElementById('chatDrawer').classList.remove('hidden');
