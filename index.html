@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.67 Icon Size + Chat View + Private Chat Box]</title>
+  <title>LocaL - Proximity Social Network [V11.68 Private Photo + Friends Always Visible]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -395,6 +395,9 @@
        them. Icons and name pills stay; hide the pinned list and
        the bubbles come back. */
     html.pinned-chats-open #nodesContainer .node-content-stack { display: none !important; }
+    /* V11.68 (Shane): friends' chat bubbles are always visible, even
+       outside the radar range and while pinned chats are showing. */
+    html.pinned-chats-open #nodesContainer .node-item.is-friend .node-content-stack { display: block !important; }
     .bubble-card-el.bubble-compact .bubble-card-head,
     .bubble-card-el.bubble-compact .bubble-card-info { display: none; }
     /* V11.54: the tap reveal (triggerTapReveal) - for 4 seconds,
@@ -893,9 +896,9 @@
         <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700"></i> Admin Panel
       </button>
 
-      <div class="relative glass-panel rounded-2xl shadow-lg flex items-center pl-3 pr-1 py-1">
-        <span class="text-slate-900 text-xs font-bold whitespace-nowrap">Chat View</span>
-        <select id="layoutModeSelect" onchange="playAudioEffect('click'); setLayoutMode(this.value)" class="bg-transparent px-1.5 py-1.5 text-slate-900 text-xs font-semibold focus:outline-none cursor-pointer">
+      <div class="relative glass-panel rounded-2xl shadow-lg flex items-center px-3 py-2">
+        <span class="text-slate-900 text-xs font-bold whitespace-nowrap pointer-events-none">Chat View ▾</span>
+        <select id="layoutModeSelect" onchange="playAudioEffect('click'); setLayoutMode(this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
           <option value="map">Show All on Map</option>
           <option value="right">List to Right Side</option>
         </select>
@@ -1474,7 +1477,6 @@
         </div>
         <div>
           <h4 id="chatTargetName" class="font-bold text-slate-900 text-base leading-snug">Supabase Realtime Channel</h4>
-          <p id="chatTargetStatus" class="text-[10px] text-emerald-800 font-semibold uppercase tracking-wider">Independent Chat Room</p>
         </div>
       </div>
       
@@ -1918,7 +1920,7 @@
         Object.keys(globalActiveDirectory).forEach(id => {
           const peer = globalActiveDirectory[id];
           if (peer.question && peer.createdAt && (Date.now() - peer.createdAt <= BUBBLE_LIFETIME_MS)) {
-            snapshot[id] = { question: peer.question, createdAt: peer.createdAt, rawSender: peer.rawSender || null, isAdmin: isAdminPeer(peer), accountType: peer.accountType || 'personal', category: peer.category || 'store', lat: (typeof peer.lat === 'number' ? peer.lat : null), lng: (typeof peer.lng === 'number' ? peer.lng : null), hideMyName: !!peer.hideMyName, isBot: !!peer.isBot, hours: peer.hours || '', address: peer.address || '', businessInfo: peer.businessInfo || '', interestFilter: peer.interestFilter || 'none' }; // V11.6: keep the peer's identity so a restored bubble is not rebuilt as a nameless 'Offline Peer' duplicate
+            snapshot[id] = { question: peer.question, createdAt: peer.createdAt, rawSender: peer.rawSender || null, isAdmin: isAdminPeer(peer), accountType: peer.accountType || 'personal', category: peer.category || 'store', lat: (typeof peer.lat === 'number' ? peer.lat : null), lng: (typeof peer.lng === 'number' ? peer.lng : null), hideMyName: !!peer.hideMyName, isBot: !!peer.isBot, hours: peer.hours || '', address: peer.address || '', businessInfo: peer.businessInfo || '', interestFilter: peer.interestFilter || 'none', avatarPhoto: peer.avatarPhoto || '' }; // V11.6: keep the peer's identity so a restored bubble is not rebuilt as a nameless 'Offline Peer' duplicate
           }
         });
         // V11.4: never overwrite a stored snapshot with an empty one -
@@ -1971,6 +1973,7 @@
                   businessInfo: cachedData.businessInfo || '',
                   interestFilter: cachedData.interestFilter || 'none',
                   hideMyName: !!cachedData.hideMyName,
+                  avatarPhoto: safeAvatarPhoto(cachedData.avatarPhoto),
                   question: cachedData.question,
                   createdAt: parsedCreated,
                   isBot: !!cachedData.isBot,
@@ -6151,6 +6154,7 @@
           isMainUser: false,
           isFriend: friendPeerIds.has(otherId),
           hasUnread: unreadRoomIds.has(roomId),
+          avatarPhoto: peer?.avatarPhoto || '',
           isDm: true
         });
       });
@@ -6444,7 +6448,7 @@
           peerId: otherId, roomId, accountType: peer?.accountType || 'personal',
           category: peer?.category || 'store', hours: '', hideMyName: peer?.hideMyName || false,
           createdAt: null, isAdmin: false, isMainUser: false, isFriend: friendPeerIds.has(otherId), isBot: !!peer?.isBot,
-          hasUnread: unreadRoomIds.has(roomId), isDm: true
+          hasUnread: unreadRoomIds.has(roomId), isDm: true, avatarPhoto: peer?.avatarPhoto || ''
         });
       });
 
@@ -6640,7 +6644,7 @@
       }
 
       const activeHasQuestion = peer.question && peer.createdAt;
-      const showUserIcon = !peer.isOffline || (peerIsAdmin && !!activeHasQuestion); // V11.32 (was V11.6): an offline Administrator's icon shows only while he has a live bubble; logged out with no bubble, no icon - his chats still stay pinned until expiry
+      const showUserIcon = !peer.isOffline || isFriend || (peerIsAdmin && !!activeHasQuestion); // V11.68: a friend's icon (with photo) shows even when they're offline // V11.32 (was V11.6): an offline Administrator's icon shows only while he has a live bubble; logged out with no bubble, no icon - his chats still stay pinned until expiry
       const shouldDisplay = isEnabled && (activeHasQuestion || showUserIcon);
 
       nodeElem.style.display = shouldDisplay ? 'block' : 'none';
@@ -7999,7 +8003,8 @@
       avatarEl.style.borderRadius = avatarVisual.radius || '50%';
       avatarEl.style.border = '1.5px solid ' + (isSelf ? '#facc15' : (friendPeerIds.has(peerId) ? '#38bdf8' : '#ffffff')); // V11.66 outline rule
       // V11.66: the creator's icon/photo in their chat - yours included.
-      const creatorPhoto = isSelf ? (userState.avatarPhoto || '') : (globalActiveDirectory[peerId]?.avatarPhoto || '');
+      const dmOtherId = isDm ? otherDmParticipant(roomId) : null;
+      const creatorPhoto = isSelf ? (userState.avatarPhoto || '') : (globalActiveDirectory[peerId]?.avatarPhoto || (dmOtherId ? (globalActiveDirectory[dmOtherId]?.avatarPhoto || '') : ''));
       avatarEl.innerHTML = renderNodeIconContent(accountType, category, targetIsBot, creatorPhoto);
       const topicAvatarEl = document.getElementById('topicCreatorAvatar');
       if (topicAvatarEl) {
