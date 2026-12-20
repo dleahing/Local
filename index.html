@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-  <title>LocaL - Proximity Social Network [V11.61 Smooth Bubble Shrink + Anchored Reveal Ring + Tips]</title>
+  <title>LocaL - Proximity Social Network [V11.62 Pinned Chats Hide Map Bubbles + Ad X Fix]</title>
   
   <meta name="theme-color" content="#fbcfe8">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -309,17 +309,25 @@
     /* V11.60: LocaL Ads - one banner slot above the composer. */
     #adSlot { margin-bottom: 10px; }
     .ad-banner {
+      /* V11.62: overflow visible so the floating X sits ON TOP of
+         the corner with its whole circle showing - it was clipped
+         by the banner's hidden overflow. Corners are rounded on
+         the photo/copy halves instead. */
       position: relative; display: flex; background: #fff; border-radius: 20px;
-      overflow: hidden; box-shadow: 0 14px 35px rgba(15, 23, 42, 0.35);
+      overflow: visible; box-shadow: 0 14px 35px rgba(15, 23, 42, 0.35);
       min-height: 104px; text-align: left;
     }
-    .ad-banner-photo { width: 60%; object-fit: cover; flex-shrink: 0; }
+    .ad-banner-photo {
+      width: 60%; object-fit: cover; flex-shrink: 0;
+      border-top-left-radius: 20px; border-bottom-left-radius: 20px;
+    }
     .ad-banner-photo-fallback {
       display: flex; align-items: center; justify-content: center; font-size: 44px;
     }
     .ad-banner-copy {
       width: 40%; padding: 10px 12px; display: flex; flex-direction: column;
-      align-items: flex-start; gap: 2px; color: #0f172a;
+      align-items: flex-start; gap: 2px; color: #0f172a; background: #fff;
+      border-top-right-radius: 20px; border-bottom-right-radius: 20px;
     }
     .ad-banner-label { font-size: 8px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #94a3b8; }
     .ad-banner-name { font-size: 15px; font-weight: 800; line-height: 1.15; }
@@ -331,11 +339,13 @@
     }
     .ad-banner-cta:active { transform: scale(0.95); }
     .ad-banner-x {
-      position: absolute; top: -2px; right: -2px; width: 26px; height: 26px;
+      position: absolute; top: -10px; right: -10px; width: 28px; height: 28px;
       border-radius: 9999px; background: #fff; color: #334155; font-size: 12px; font-weight: 800;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35); z-index: 2;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.4); z-index: 5;
     }
+    #adSlot { margin-top: 10px; }
+    #adPreview, .ad-dash-card { padding-top: 12px; }
     .ad-tier {
       width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
       text-align: left; padding: 12px 14px; border-radius: 16px; margin-bottom: 8px;
@@ -377,6 +387,11 @@
       100% { transform: scale(1); opacity: 1; }
     }
     .scale-compensator { transition: transform 0.15s linear; }
+    /* V11.62 (Shane): while the pinned chats list is showing, the
+       chat bubbles on the map hide - the list is where you read
+       them. Icons and name pills stay; hide the pinned list and
+       the bubbles come back. */
+    html.pinned-chats-open #nodesContainer .node-content-stack { display: none !important; }
     .bubble-card-el.bubble-compact .bubble-card-head,
     .bubble-card-el.bubble-compact .bubble-card-info { display: none; }
     /* V11.54: the tap reveal (triggerTapReveal) - for 4 seconds,
@@ -3522,6 +3537,7 @@
     }
 
     function applyLeftChatListVisibility() {
+      document.documentElement.classList.toggle('pinned-chats-open', !leftChatListHidden); // V11.62
       const container = document.getElementById('pinnedChatsContainer');
       const toggleText = document.getElementById('leftListToggleText');
       const toggleBtn = document.getElementById('leftListToggleBtn');
@@ -6910,6 +6926,7 @@
     }
 
     initAds(); // V11.60
+    applyLeftChatListVisibility(); // V11.62: pinned chats start showing, so map bubbles start hidden
 
     // ================= V11.61: Tips =================
     // Per Shane: a Tip button in the chat for the creator of the chat,
